@@ -1,11 +1,5 @@
-# Scrapy settings for scraper project
-#
-# For simplicity, this file contains only settings considered important or
-# commonly used. You can find more settings consulting the documentation:
-#
-#     https://docs.scrapy.org/en/latest/topics/settings.html
-#     https://docs.scrapy.org/en/latest/topics/downloader-middleware.html
-#     https://docs.scrapy.org/en/latest/topics/spider-middleware.html
+from scrapy_selenium import SeleniumMiddleware
+from webdriver_manager.firefox import GeckoDriverManager
 
 BOT_NAME = "scraper"
 
@@ -17,7 +11,7 @@ NEWSPIDER_MODULE = "scraper.spiders"
 #USER_AGENT = "scraper (+http://www.yourdomain.com)"
 
 # Obey robots.txt rules
-ROBOTSTXT_OBEY = True
+ROBOTSTXT_OBEY = False
 
 # Configure maximum concurrent requests performed by Scrapy (default: 16)
 #CONCURRENT_REQUESTS = 32
@@ -91,3 +85,14 @@ ROBOTSTXT_OBEY = True
 REQUEST_FINGERPRINTER_IMPLEMENTATION = "2.7"
 TWISTED_REACTOR = "twisted.internet.asyncioreactor.AsyncioSelectorReactor"
 FEED_EXPORT_ENCODING = "utf-8"
+
+# Enable Scrapy-Selenium
+SELENIUM_DRIVER_NAME = 'firefox'
+SELENIUM_DRIVER_EXECUTABLE_PATH = GeckoDriverManager().install()
+# SELENIUM_DRIVER_ARGUMENTS = ['--headless']  # Or remove '--headless' if you need a visible browser
+SELENIUM_DRIVER_ARGUMENTS = []
+
+DOWNLOADER_MIDDLEWARES = {
+   "scraper.middlewares.SeleniumMiddleware": 800,
+}
+
