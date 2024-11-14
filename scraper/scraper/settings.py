@@ -56,9 +56,9 @@ ROBOTSTXT_OBEY = False
 
 # Configure item pipelines
 # See https://docs.scrapy.org/en/latest/topics/item-pipeline.html
-#ITEM_PIPELINES = {
-#    "scraper.pipelines.ScraperPipeline": 300,
-#}
+ITEM_PIPELINES = {
+   "scraper.pipelines.SaveCourtsIdsPipeline": 300,
+}
 
 # Enable and configure the AutoThrottle extension (disabled by default)
 # See https://docs.scrapy.org/en/latest/topics/autothrottle.html
@@ -89,8 +89,8 @@ FEED_EXPORT_ENCODING = "utf-8"
 # Enable Scrapy-Selenium
 SELENIUM_DRIVER_NAME = 'firefox'
 SELENIUM_DRIVER_EXECUTABLE_PATH = GeckoDriverManager().install()
-# SELENIUM_DRIVER_ARGUMENTS = ['--headless']  # Or remove '--headless' if you need a visible browser
-SELENIUM_DRIVER_ARGUMENTS = []
+SELENIUM_DRIVER_ARGUMENTS = ['--headless']
+# SELENIUM_DRIVER_ARGUMENTS = []
 
 DOWNLOADER_MIDDLEWARES = {
    "scraper.middlewares.SeleniumMiddleware": 800,

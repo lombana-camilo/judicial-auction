@@ -13,8 +13,8 @@ class CourtDataSpider(scrapy.Spider):
     name = "courtDataSpider"
 
     custom_settings = {
-        # "LOG_FILE": "court_data_spider.log",  # save logs to file
-        # "LOG_LEVEL": "INFO",
+        "LOG_FILE": "court_data_spider.log",  # save logs to file
+        "LOG_LEVEL": "INFO",
         "FEEDS": {"courtData.json": {"format": "json", "overwrite": True}},  # save file into json
     }
 
