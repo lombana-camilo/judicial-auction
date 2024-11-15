@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String 
+from sqlalchemy import Column, ForeignKey, Integer, String 
 from db.postgres import Base
 
 class Court(Base):
@@ -8,4 +8,5 @@ class Court(Base):
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String, nullable=False)
     id_court = Column(Integer)
+    id_municipality = Column(Integer, ForeignKey('rpa_judicial.municipalities.id_municipality', ondelete="CASCADE"))
 

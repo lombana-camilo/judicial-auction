@@ -1,4 +1,4 @@
-from itemadapter import ItemAdapter
+from itemadapter.adapter import ItemAdapter
 
 from db.models.courtModel import Court
 from db.postgres import get_db
@@ -20,6 +20,11 @@ class SaveCourtsIdsPipeline:
         adapter = ItemAdapter(item)
         court_id = adapter.get("id_court")
         court_name = adapter.get("name")
+        id_municipality = adapter.get("id_municipality")
+
+        if court_id is None or court_name is None or id_municipality is None:
+            spider.logger.warning(f"Missing data in item: {adapter.asdict()}")
+            return item
 
         # Clean the court name before comparing
         cleaned_court_name = clean_court_name(court_name)
@@ -28,17 +33,15 @@ class SaveCourtsIdsPipeline:
         court = None
         for db_court in self.courts:
             cleaned_db_court_name = clean_court_name(db_court.name)
-            print(cleaned_court_name, cleaned_db_court_name)
             if cleaned_court_name == cleaned_db_court_name:
                 court = db_court
                 break
 
         if court:
             court.id_court = court_id
+            court.id_municipality = id_municipality
             self.db_session.commit()
             spider.logger.info(f"Updated court {court.name} with id_court {court_id}")
-        else:
-            spider.logger.warning(f"Court {court_name} not found in the database.")
 
         return item
 
