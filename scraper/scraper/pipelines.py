@@ -14,9 +14,13 @@ class SaveCourtsIdsPipeline:
 
     def open_spider(self, spider):
         # Fetch all courts at the beginning of the spider execution
-        self.courts = self.db_session.query(Court).all()
+        if spider.name == "courtDataSpider":
+            self.courts = self.db_session.query(Court).all()
 
     def process_item(self, item, spider):
+        if spider.name != "courtDataSpider":
+            return item
+
         adapter = ItemAdapter(item)
         court_id = adapter.get("id_court")
         court_name = adapter.get("name")

@@ -1,0 +1,124 @@
+from collections import defaultdict
+import scrapy
+import logging
+from bs4 import BeautifulSoup
+
+from db.models.courtModel import Court
+from db.models.municipalityModel import Municipality
+from db.postgres import get_db
+from helpers.constructUrl import Category, construct_url
+
+class CourtStateSpider(scrapy.Spider):
+    name = "courtStateSpider"
+    
+    custom_settings = {
+        'LOG_FILE': 'court_state_spider.log',
+        'LOG_LEVEL': 'INFO',
+        "FEEDS": {"courtState.json": {"format": "json", "overwrite": True}},  # save file into JSON
+    }
+
+    def __init__(self, *args, **kwargs):
+        super(CourtStateSpider, self).__init__(*args, **kwargs)
+        self.db_session = next(get_db())
+
+    def close_spider(self, spider, reason):
+        if self.db_session:
+            self.db_session.close()
+
+    def start_requests(self):
+        try:
+            logging.info("Fetching active municipalities and courts")
+            print("Fetching active municipalities and courts")
+            active_municipalities_and_courts = (
+                self.db_session.query(Municipality.id_municipality, Court)
+                .join(Court, Court.id_municipality == Municipality.id_municipality)
+                .filter(Municipality.active.is_(True))
+                .filter(Court.id_court.isnot(None))
+                .all()
+            )
+
+            if not active_municipalities_and_courts:
+                logging.error("No active municipalities or valid courts found, aborting the scrape.")
+                return
+
+            print(f"Total courts: {len(active_municipalities_and_courts)}")
+            for _, court in active_municipalities_and_courts:
+                url = construct_url(court.id_court, Category.DESPACHO)
+                yield scrapy.Request(
+                    url=url,
+                    callback=self.parse,
+                    meta={'id_court': court.id_court}
+                )
+        except Exception as e:
+            logging.error(f"Error during start_requests: {str(e)}")
+            print(f"Error during start_requests: {str(e)}")
+
+    def parse(self, response, **kwargs):
+        id_court = response.meta['id_court']
+
+        logging.info(f"Processing URL: {response.url}")
+        print(f"Processing URL: {response.url}")
+        soup = BeautifulSoup(response.text, 'html.parser')
+
+        # Extract publication elements
+        publications = soup.select("ul.list-group .list-group-item")
+        if not publications:
+            logging.warning(f"No publications found on {response.url}.")
+            return
+
+        publications_data = []
+        for idx, publication in enumerate(publications[:2]):
+            try:
+                link_element = publication.select_one("a")
+                if not link_element:
+                    print(f"Link element not found in publication index {idx}")
+                    continue
+                publication_url = link_element['href']
+                publication_title = link_element['title']
+                fecha_publicacion = publication.select_one("p.publish-date").get_text(strip=True).replace("Fecha de Publicación:", "").strip()
+
+                publications_data.append({
+                    "id_court": id_court,
+                    "publication_title": publication_title,
+                    "fecha_publicacion": fecha_publicacion,
+                    "publication_url": publication_url,
+                })
+            except Exception as e:
+                logging.error(f"Error extracting publication data: {str(e)}")
+                print(f"Error extracting publication data: {str(e)}")
+                continue
+
+        for publication_data in publications_data:
+            yield scrapy.Request(
+                url=publication_data["publication_url"],
+                callback=self.parse_pdf_link,
+                meta={'publication_data': publication_data}
+            )
+
+    def parse_pdf_link(self, response):
+        publication_data = response.meta['publication_data']
+        soup = BeautifulSoup(response.text, 'html.parser')
+        publication_data["document_url"] = None
+
+        try:
+            # Look for PDF links
+            pdf_link = soup.select_one("div.main-title a[href*='.pdf']")
+            if not pdf_link:
+                logging.warning("No PDF link found in the main-title section, searching elsewhere.")
+                # Search for PDF link in other sections if not found in the main-title
+                # pdf_link = soup.select_one("div.docs-publicacion td.sorting_1 a[href*='.pdf']")
+
+            if pdf_link:
+                pdf_href = pdf_link['href']
+                if isinstance(pdf_href, list):
+                    pdf_href = pdf_href[0]
+
+                publication_data["document_url"] = "https://publicacionesprocesales.ramajudicial.gov.co" + pdf_href
+
+
+            yield {
+                "publications_data": publication_data
+            }
+        except Exception as e:
+            logging.error(f"Error processing PDF link: {str(e)}")
+            print(f"Error processing PDF link: {str(e)}")

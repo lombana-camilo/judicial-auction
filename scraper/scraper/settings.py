@@ -89,8 +89,8 @@ FEED_EXPORT_ENCODING = "utf-8"
 # Enable Scrapy-Selenium
 SELENIUM_DRIVER_NAME = 'firefox'
 SELENIUM_DRIVER_EXECUTABLE_PATH = GeckoDriverManager().install()
-SELENIUM_DRIVER_ARGUMENTS = ['--headless']
-# SELENIUM_DRIVER_ARGUMENTS = []
+# SELENIUM_DRIVER_ARGUMENTS = ['--headless']
+SELENIUM_DRIVER_ARGUMENTS = []
 
 DOWNLOADER_MIDDLEWARES = {
    "scraper.middlewares.SeleniumMiddleware": 800,
