@@ -7,6 +7,7 @@ from db.models.courtModel import Court
 from db.models.municipalityModel import Municipality
 from db.postgres import get_db
 from helpers.constructUrl import Category, construct_url
+from scraper.items import CourtStateItem
 
 class CourtStateSpider(scrapy.Spider):
     name = "courtStateSpider"
@@ -21,7 +22,7 @@ class CourtStateSpider(scrapy.Spider):
         super(CourtStateSpider, self).__init__(*args, **kwargs)
         self.db_session = next(get_db())
 
-    def close_spider(self, spider, reason):
+    def close_spider(self, spider ):
         if self.db_session:
             self.db_session.close()
 
@@ -73,16 +74,17 @@ class CourtStateSpider(scrapy.Spider):
                 if not link_element:
                     print(f"Link element not found in publication index {idx}")
                     continue
+
                 publication_url = link_element['href']
                 publication_title = link_element['title']
                 fecha_publicacion = publication.select_one("p.publish-date").get_text(strip=True).replace("Fecha de Publicación:", "").strip()
 
-                publications_data.append({
+                publications_data.append(CourtStateItem({
                     "id_court": id_court,
                     "publication_title": publication_title,
                     "fecha_publicacion": fecha_publicacion,
                     "publication_url": publication_url,
-                })
+                    } ))
             except Exception as e:
                 logging.error(f"Error extracting publication data: {str(e)}")
                 print(f"Error extracting publication data: {str(e)}")
@@ -116,9 +118,7 @@ class CourtStateSpider(scrapy.Spider):
                 publication_data["document_url"] = "https://publicacionesprocesales.ramajudicial.gov.co" + pdf_href
 
 
-            yield {
-                "publications_data": publication_data
-            }
+            yield publication_data
         except Exception as e:
             logging.error(f"Error processing PDF link: {str(e)}")
             print(f"Error processing PDF link: {str(e)}")
