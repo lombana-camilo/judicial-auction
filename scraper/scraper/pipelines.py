@@ -1,6 +1,8 @@
 from itemadapter.adapter import ItemAdapter
 
 from db.models.courtModel import Court
+from db.models.courtMovementModel import CourtMovement
+from db.models.movementsModel import Movement
 from db.postgres import get_db
 from helpers.cleanCourtName import clean_court_name
 
@@ -45,11 +47,65 @@ class SaveCourtsIdsPipeline:
             court.id_court = court_id
             court.id_municipality = id_municipality
             self.db_session.commit()
-            spider.logger.info(f"Updated court {court.name} with id_court {court_id}")
 
         return item
 
     def close_spider(self, spider):
-        # Clean up and close the session when the spider finishes
         if self.db_session:
             self.db_session.close()
+
+class SaveCourtsStatesPipeline:
+    def __init__(self):
+        try:
+            self.db_session = next(get_db())
+        except Exception as e:
+            print(f"Error initializing db session {e}")
+
+    def process_item(self, item, spider):
+        if spider.name != "courtStateSpider":
+            return item
+        try:
+            adapter = ItemAdapter(item)
+
+            id_court = adapter.get("id_court")
+            publication_title = adapter.get("publication_title")
+            fecha_publicacion = adapter.get("fecha_publicacion")
+            publication_url = adapter.get("publication_url")
+            document_url = adapter.get("document_url")
+
+            if not all([id_court, fecha_publicacion, publication_title, publication_url ]):
+                spider.logger.warning(f"Missing mandatory data in item: {adapter.asdict()}")
+                return item
+
+            # Getting the court
+            court = self.db_session.query(Court).filter_by(id_court=id_court).first()
+            if not court:
+                spider.logger.warning(f"Court with id_court={id_court} not found.")
+                return item
+
+            # Inserting movements
+            movement = Movement(
+                movement_date=fecha_publicacion,
+                movement_type=publication_title,
+                file=document_url
+            )
+            self.db_session.add(movement)
+            self.db_session.flush()
+
+            case_movement = CourtMovement(
+                court_id=court.id,
+                movement_id=movement.id
+            )
+            self.db_session.add(case_movement)
+            self.db_session.commit()
+
+        except Exception as e:
+            self.db_session.rollback()
+            spider.logger.error(f"Error saving item to database: {str(e)}")
+
+        return item
+
+    def close_spider(self, spider):
+        if self.db_session:
+            self.db_session.close()
+

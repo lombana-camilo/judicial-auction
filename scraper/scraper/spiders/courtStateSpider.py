@@ -18,6 +18,8 @@ class CourtStateSpider(scrapy.Spider):
         "FEEDS": {"courtState.json": {"format": "json", "overwrite": True}},  # save file into JSON
     }
 
+    valid_publication_names = ["ESTADO","TRASLADO"]
+
     def __init__(self, *args, **kwargs):
         super(CourtStateSpider, self).__init__(*args, **kwargs)
         self.db_session = next(get_db())
@@ -68,7 +70,7 @@ class CourtStateSpider(scrapy.Spider):
             return
 
         publications_data = []
-        for idx, publication in enumerate(publications[:2]):
+        for idx, publication in enumerate(publications):
             try:
                 link_element = publication.select_one("a")
                 if not link_element:
@@ -76,8 +78,17 @@ class CourtStateSpider(scrapy.Spider):
                     continue
 
                 publication_url = link_element['href']
-                publication_title = link_element['title']
-                fecha_publicacion = publication.select_one("p.publish-date").get_text(strip=True).replace("Fecha de Publicación:", "").strip()
+                publication_title = link_element.get_text(strip=True)
+                fecha_publicacion_element = publication.select_one("p.publish-date")
+                fecha_publicacion = (
+                    fecha_publicacion_element.get_text(strip=True).replace("Fecha de Publicación:", "").strip()
+                    if fecha_publicacion_element
+                    else "Fecha no disponible"
+                )
+
+                # Filtering publications
+                if not any(keyword in publication_title.upper() for keyword in self.valid_publication_names):
+                    continue 
 
                 publications_data.append(CourtStateItem({
                     "id_court": id_court,
@@ -103,20 +114,17 @@ class CourtStateSpider(scrapy.Spider):
         publication_data["document_url"] = None
 
         try:
-            # Look for PDF links
-            pdf_link = soup.select_one("div.main-title a[href*='.pdf']")
-            if not pdf_link:
-                logging.warning("No PDF link found in the main-title section, searching elsewhere.")
-                # Search for PDF link in other sections if not found in the main-title
-                # pdf_link = soup.select_one("div.docs-publicacion td.sorting_1 a[href*='.pdf']")
-
-            if pdf_link:
-                pdf_href = pdf_link['href']
-                if isinstance(pdf_href, list):
-                    pdf_href = pdf_href[0]
-
-                publication_data["document_url"] = "https://publicacionesprocesales.ramajudicial.gov.co" + pdf_href
-
+            # searching for PDF links!
+            # case 1: link in main title > p > a
+            main_title_div = soup.select_one("div.main-title")
+            if main_title_div:
+                pdf_link = main_title_div.select_one("p > a[href*='.pdf']")
+            
+                if pdf_link:
+                    pdf_href = pdf_link['href']
+                    if isinstance(pdf_href, list):
+                        pdf_href = pdf_href[0]
+                    publication_data["document_url"] = "https://publicacionesprocesales.ramajudicial.gov.co" + pdf_href
 
             yield publication_data
         except Exception as e:
