@@ -72,13 +72,12 @@ class CourtStateSpider(scrapy.Spider):
             try:
                 link_element = publication.css("a")
                 if not link_element:
-                    print(f"Link element not found in publication index {idx}")
                     continue
 
                 publication_url = link_element.attrib.get("href")
                 publication_title = link_element.css("::text").get("").strip()
-                fecha_publicacion = publication.css("p.publish-date::text").get("")
-                fecha_publicacion = fecha_publicacion.replace("Fecha de Publicación:", "").strip()
+                fecha_publicacion_text_elements = publication.css("p.publish-date::text").getall()
+                fecha_publicacion = fecha_publicacion_text_elements[1].strip()
 
                 # Filtering publications
                 if not any(keyword in publication_title.upper() for keyword in self.valid_publication_names):
@@ -108,12 +107,44 @@ class CourtStateSpider(scrapy.Spider):
 
         try:
             # searching for PDF links!
+            document_urls = []
+
             # case 1: link in main title > p > a
             pdf_link = response.css("div.main-title p > a[href*='.pdf']::attr(href)").get()
             if pdf_link:
-                publication_data["document_url"] = (
+                document_urls.append(
                     "https://publicacionesprocesales.ramajudicial.gov.co" + pdf_link
                 )
+
+            # case 2: links in "div.docs-publicacion"
+            else:
+                docs_section = response.css("div.docs-publicacion")
+                if docs_section:
+                    pagination_links = docs_section.css("div.dataTables_paginate a.paginate_button.next:not(.disabled)::attr(href)").get()
+
+                    # Process all pages if pagination is present
+                    if pagination_links:
+                        for page_url in pagination_links:
+                            yield scrapy.Request(
+                                url=response.urljoin(page_url),
+                                callback=self.parse_pdf_link,
+                                meta={'publication_data': publication_data},
+                                dont_filter=True
+                            )
+
+                    # Extract all PDF links and filter by keywords
+                    pdf_rows = docs_section.css("table tbody tr")
+                    for row in pdf_rows:
+                        doc_name = row.css("td a::text").get("").strip().upper()
+                        doc_link = row.css("td a::attr(href)").get()
+                        
+                        if doc_link and any(keyword in doc_name for keyword in self.valid_publication_names):
+                            print(doc_name, doc_link)
+                            full_url = "https://publicacionesprocesales.ramajudicial.gov.co" + doc_link
+                            document_urls.append(full_url)
+
+            # Deduplicate links and concatenate them into `document_url`
+            publication_data["document_url"] = "; ".join(set(document_urls))
 
             yield publication_data
         except Exception as e:
