@@ -120,18 +120,6 @@ class CourtStateSpider(scrapy.Spider):
             else:
                 docs_section = response.css("div.docs-publicacion")
                 if docs_section:
-                    pagination_links = docs_section.css("div.dataTables_paginate a.paginate_button.next:not(.disabled)::attr(href)").get()
-
-                    # Process all pages if pagination is present
-                    if pagination_links:
-                        for page_url in pagination_links:
-                            yield scrapy.Request(
-                                url=response.urljoin(page_url),
-                                callback=self.parse_pdf_link,
-                                meta={'publication_data': publication_data},
-                                dont_filter=True
-                            )
-
                     # Extract all PDF links and filter by keywords
                     pdf_rows = docs_section.css("table tbody tr")
                     for row in pdf_rows:
@@ -139,7 +127,6 @@ class CourtStateSpider(scrapy.Spider):
                         doc_link = row.css("td a::attr(href)").get()
                         
                         if doc_link and any(keyword in doc_name for keyword in self.valid_publication_names):
-                            print(doc_name, doc_link)
                             full_url = "https://publicacionesprocesales.ramajudicial.gov.co" + doc_link
                             document_urls.append(full_url)
 
@@ -150,3 +137,5 @@ class CourtStateSpider(scrapy.Spider):
         except Exception as e:
             logging.error(f"Error processing PDF link: {str(e)}")
             print(f"Error processing PDF link: {str(e)}")
+
+
