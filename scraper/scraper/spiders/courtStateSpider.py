@@ -1,7 +1,5 @@
-from collections import defaultdict
 import scrapy
 import logging
-from bs4 import BeautifulSoup
 
 from db.models.courtModel import Court
 from db.models.municipalityModel import Municipality
@@ -61,10 +59,10 @@ class CourtStateSpider(scrapy.Spider):
 
         logging.info(f"Processing URL: {response.url}")
         print(f"Processing URL: {response.url}")
-        soup = BeautifulSoup(response.text, 'html.parser')
 
         # Extract publication elements
-        publications = soup.select("ul.list-group .list-group-item")
+        publications = response.css("ul.list-group .list-group-item")
+
         if not publications:
             logging.warning(f"No publications found on {response.url}.")
             return
@@ -72,19 +70,15 @@ class CourtStateSpider(scrapy.Spider):
         publications_data = []
         for idx, publication in enumerate(publications):
             try:
-                link_element = publication.select_one("a")
+                link_element = publication.css("a")
                 if not link_element:
                     print(f"Link element not found in publication index {idx}")
                     continue
 
-                publication_url = link_element['href']
-                publication_title = link_element.get_text(strip=True)
-                fecha_publicacion_element = publication.select_one("p.publish-date")
-                fecha_publicacion = (
-                    fecha_publicacion_element.get_text(strip=True).replace("Fecha de Publicación:", "").strip()
-                    if fecha_publicacion_element
-                    else "Fecha no disponible"
-                )
+                publication_url = link_element.attrib.get("href")
+                publication_title = link_element.css("::text").get("").strip()
+                fecha_publicacion = publication.css("p.publish-date::text").get("")
+                fecha_publicacion = fecha_publicacion.replace("Fecha de Publicación:", "").strip()
 
                 # Filtering publications
                 if not any(keyword in publication_title.upper() for keyword in self.valid_publication_names):
@@ -110,21 +104,16 @@ class CourtStateSpider(scrapy.Spider):
 
     def parse_pdf_link(self, response):
         publication_data = response.meta['publication_data']
-        soup = BeautifulSoup(response.text, 'html.parser')
         publication_data["document_url"] = None
 
         try:
             # searching for PDF links!
             # case 1: link in main title > p > a
-            main_title_div = soup.select_one("div.main-title")
-            if main_title_div:
-                pdf_link = main_title_div.select_one("p > a[href*='.pdf']")
-            
-                if pdf_link:
-                    pdf_href = pdf_link['href']
-                    if isinstance(pdf_href, list):
-                        pdf_href = pdf_href[0]
-                    publication_data["document_url"] = "https://publicacionesprocesales.ramajudicial.gov.co" + pdf_href
+            pdf_link = response.css("div.main-title p > a[href*='.pdf']::attr(href)").get()
+            if pdf_link:
+                publication_data["document_url"] = (
+                    "https://publicacionesprocesales.ramajudicial.gov.co" + pdf_link
+                )
 
             yield publication_data
         except Exception as e:
