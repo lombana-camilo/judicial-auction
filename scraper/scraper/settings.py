@@ -1,5 +1,6 @@
-from scrapy_selenium import SeleniumMiddleware
 from webdriver_manager.firefox import GeckoDriverManager
+from dotenv import load_dotenv
+from config.envs import envs
 
 BOT_NAME = "scraper"
 
@@ -12,6 +13,9 @@ NEWSPIDER_MODULE = "scraper.spiders"
 
 # Obey robots.txt rules
 ROBOTSTXT_OBEY = False
+
+# Load env vars
+load_dotenv()
 
 # Configure maximum concurrent requests performed by Scrapy (default: 16)
 #CONCURRENT_REQUESTS = 32
@@ -60,6 +64,9 @@ ITEM_PIPELINES = {
    "scraper.pipelines.SaveCourtsIdsPipeline": 300,
    "scraper.pipelines.SaveCourtsStatesPipeline": 400,
 }
+# files saving configuration
+FILES_STORE=envs['filebrowser']['file_storage_path']
+DOWNLOAD_TIMEOUT = 300
 
 # Enable and configure the AutoThrottle extension (disabled by default)
 # See https://docs.scrapy.org/en/latest/topics/autothrottle.html
@@ -90,8 +97,8 @@ FEED_EXPORT_ENCODING = "utf-8"
 # Enable Scrapy-Selenium
 SELENIUM_DRIVER_NAME = 'firefox'
 SELENIUM_DRIVER_EXECUTABLE_PATH = GeckoDriverManager().install()
-# SELENIUM_DRIVER_ARGUMENTS = ['--headless']
-SELENIUM_DRIVER_ARGUMENTS = []
+SELENIUM_DRIVER_ARGUMENTS = ['--headless']
+# SELENIUM_DRIVER_ARGUMENTS = []
 
 DOWNLOADER_MIDDLEWARES = {
    "scraper.middlewares.SeleniumMiddleware": 800,

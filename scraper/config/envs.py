@@ -1,17 +1,23 @@
+import os
+from dotenv import load_dotenv
+
+# Load environment variables from .env file
+load_dotenv()
+
 envs = {
     "postgresql": {
-        "host": "<redacted-host>",
-        "port": 5432,
-        "user": "postgres",
-        "password": "<redacted>",
-        "name": "postgres",
-        "ssh_host": "<redacted-host>",
-        "ssh_port": 22,
-        "ssh_user": "ubuntu",
-        "ssh_key_path": "/home/camilo/WORK/Rocket/judicialFetch/judicial_scraper/judicial_scraper/db/liquittyOk.pem",
+        "host": os.getenv("POSTGRES_HOST", "localhost"),
+        "port": int(os.getenv("POSTGRES_PORT", 5432)),
+        "user": os.getenv("POSTGRES_USER", "postgres"),
+        "password": os.getenv("POSTGRES_PASSWORD", ""),
+        "name": os.getenv("POSTGRES_DB", "postgres"),
+        "ssh_host": os.getenv("POSTGRES_SSH_HOST", ""),
+        "ssh_port": int(os.getenv("POSTGRES_SSH_PORT", 22)),
+        "ssh_user": os.getenv("POSTGRES_SSH_USER", ""),
+        "ssh_key_path": os.getenv("POSTGRES_SSH_KEY_FILENAME", ""),
     },
-    "redis": {
-        "host": "localhost",
-        "port": 6379,
+    "filebrowser": {
+        "file_storage_path": os.getenv("FILE_STORAGE_PATH"),
+        "filebrowser_domain": os.getenv("FILEBROWSER_DOMAIN", "localhost:82"),
     },
 }

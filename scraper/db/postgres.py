@@ -1,3 +1,4 @@
+from pathlib import Path
 from sqlalchemy import create_engine
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
@@ -16,11 +17,21 @@ ssh_port = envs['postgresql']['ssh_port']
 ssh_user = envs['postgresql']['ssh_user']
 ssh_key_path = envs['postgresql']['ssh_key_path']
 
+# Resolve the SSH key path relative to this file's directory
+current_dir = Path(__file__).parent  # Directory of the current file
+resolved_ssh_key_path = (current_dir / ssh_key_path).resolve()
+
+# Verify that the SSH key file exists
+if not resolved_ssh_key_path.exists():
+    raise FileNotFoundError(f"SSH key file not found at: {resolved_ssh_key_path}")
+
+# Debug log
+print(ssh_host, ssh_port, ssh_user, resolved_ssh_key_path, remote_host)
 # Set up the SSH tunnel
 server = SSHTunnelForwarder(
     (ssh_host, ssh_port),
     ssh_username=ssh_user,
-    ssh_private_key=ssh_key_path,
+    ssh_private_key=str(resolved_ssh_key_path),
     remote_bind_address=(remote_host, 5432),  # PostgreSQL's default port on the remote server
     local_bind_address=('localhost', 5432)    # Local port forwarding to 5432
 )

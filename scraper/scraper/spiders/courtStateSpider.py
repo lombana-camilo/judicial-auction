@@ -4,7 +4,7 @@ import logging
 from db.models.courtModel import Court
 from db.models.municipalityModel import Municipality
 from db.postgres import get_db
-from helpers.constructUrl import Category, construct_url
+from helpers.constructUrl import Category, construct_url, constructDocumentUrl
 from scraper.items import CourtStateItem
 
 class CourtStateSpider(scrapy.Spider):
@@ -24,7 +24,9 @@ class CourtStateSpider(scrapy.Spider):
 
     def close_spider(self, spider ):
         if self.db_session:
+            logging.info("Closing database session")
             self.db_session.close()
+        logging.info("Spider closed")
 
     def start_requests(self):
         try:
@@ -53,6 +55,8 @@ class CourtStateSpider(scrapy.Spider):
         except Exception as e:
             logging.error(f"Error during start_requests: {str(e)}")
             print(f"Error during start_requests: {str(e)}")
+        finally:
+            self.db_session.close()
 
     def parse(self, response, **kwargs):
         id_court = response.meta['id_court']
@@ -103,18 +107,21 @@ class CourtStateSpider(scrapy.Spider):
 
     def parse_pdf_link(self, response):
         publication_data = response.meta['publication_data']
-        publication_data["document_url"] = None
+        publication_data["documents"] = []
 
         try:
             # searching for PDF links!
-            document_urls = []
+            documents = []
 
             # case 1: link in main title > p > a
-            pdf_link = response.css("div.main-title p > a[href*='.pdf']::attr(href)").get()
+            pdf_element = response.css("div.main-title p > a[href*='.pdf']")
+            pdf_link = pdf_element.css("::attr(href)").get()
+            pdf_name = pdf_element.css("::text").get("").strip()
             if pdf_link:
-                document_urls.append(
-                    "https://publicacionesprocesales.ramajudicial.gov.co" + pdf_link
-                )
+                documents.append({
+                    "document_name":pdf_name,
+                    "document_url": constructDocumentUrl(pdf_link)
+                })
 
             # case 2: links in "div.docs-publicacion"
             else:
@@ -127,11 +134,12 @@ class CourtStateSpider(scrapy.Spider):
                         doc_link = row.css("td a::attr(href)").get()
                         
                         if doc_link and any(keyword in doc_name for keyword in self.valid_publication_names):
-                            full_url = "https://publicacionesprocesales.ramajudicial.gov.co" + doc_link
-                            document_urls.append(full_url)
+                            documents.append({
+                                "document_name": doc_name,
+                                "document_url" : constructDocumentUrl(doc_link)
+                                })
 
-            # Deduplicate links and concatenate them into `document_url`
-            publication_data["document_url"] = "; ".join(set(document_urls))
+            publication_data["documents"] = documents
 
             yield publication_data
         except Exception as e:

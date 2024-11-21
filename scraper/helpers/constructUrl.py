@@ -25,4 +25,8 @@ def construct_url(id_value, category: Category):
 
     return base_url + '&'.join([f"{key}={value}" for key, value in params.items()])
 
+def constructDocumentUrl(link ):
+    base_url = "https://publicacionesprocesales.ramajudicial.gov.co"
+    return base_url + link
+
 

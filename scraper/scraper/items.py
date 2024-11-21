@@ -16,4 +16,5 @@ class CourtStateItem(scrapy.Item):
     publication_title= scrapy.Field()
     fecha_publicacion= scrapy.Field()
     publication_url= scrapy.Field()
-    document_url= scrapy.Field()
+    documents= scrapy.Field()
+    folder_url = scrapy.Field()

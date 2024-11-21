@@ -23,4 +23,6 @@ __pycache__/
 .scrapy/
 output/
 
-
+*assets/
+filebrowser/data
+.env*

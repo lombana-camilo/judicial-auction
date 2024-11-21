@@ -1,0 +1,26 @@
+
+services:
+  filebrowser:
+    image: filebrowser/filebrowser:latest
+    container_name: filebrowser
+    ports:
+      - "82:80" # Map port 90 on your host to Filebrowser's port
+    volumes:
+      - ./filebrowser/data:/srv    # Mount the directory to store your files
+      - ./filebrowser/filebrowser.db:/database/filebrowser.db # Filebrowser's database
+    environment:
+      - FB_AUTH_METHOD=basic
+    restart: unless-stopped
+
+  scraper:
+      build:
+        context: ./scraper
+        dockerfile: Dockerfile
+      container_name: scrapy
+      volumes:
+        - ./filebrowser/data:/srv  # Mount the same directory as Filebrowser
+        - ./scraper:/app          # Mount the Scrapy project for development
+      env_file:
+        - .env
+      depends_on:
+        - filebrowser

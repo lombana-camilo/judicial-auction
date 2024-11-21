@@ -1,10 +1,21 @@
+import logging
+import mimetypes
+import os
+import re
+from typing import List
 from itemadapter.adapter import ItemAdapter
+from scrapy import Request
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import sessionmaker
+from config.envs import envs
 
 from db.models.courtModel import Court
 from db.models.courtMovementModel import CourtMovement
 from db.models.movementsModel import Movement
 from db.postgres import get_db
 from helpers.cleanCourtName import clean_court_name
+from scrapy.pipelines.files import FilesPipeline
+
 
 class SaveCourtsIdsPipeline:
     def __init__(self):
@@ -54,58 +65,139 @@ class SaveCourtsIdsPipeline:
         if self.db_session:
             self.db_session.close()
 
-class SaveCourtsStatesPipeline:
-    def __init__(self):
-        try:
-            self.db_session = next(get_db())
-        except Exception as e:
-            print(f"Error initializing db session {e}")
+class SaveCourtsStatesPipeline(FilesPipeline):
+    FILE_STORAGE_PATH = envs['filebrowser']['file_storage_path']
+    FILEBROWSER_BASE_URL = envs['filebrowser']['filebrowser_domain']
 
-    def process_item(self, item, spider):
-        if spider.name != "courtStateSpider":
-            return item
-        try:
-            adapter = ItemAdapter(item)
-
-            id_court = adapter.get("id_court")
-            publication_title = adapter.get("publication_title")
-            fecha_publicacion = adapter.get("fecha_publicacion")
-            publication_url = adapter.get("publication_url")
-            document_url = adapter.get("document_url")
-
-            if not all([id_court, fecha_publicacion, publication_title, publication_url ]):
-                spider.logger.warning(f"Missing mandatory data in item: {adapter.asdict()}")
-                return item
-
-            # Getting the court
-            court = self.db_session.query(Court).filter_by(id_court=id_court).first()
-            if not court:
-                spider.logger.warning(f"Court with id_court={id_court} not found.")
-                return item
-
-            # Inserting movements
-            movement = Movement(
-                movement_date=fecha_publicacion,
-                movement_type=publication_title,
-                file=document_url
-            )
-            self.db_session.add(movement)
-            self.db_session.flush()
-
-            case_movement = CourtMovement(
-                court_id=court.id,
-                movement_id=movement.id
-            )
-            self.db_session.add(case_movement)
-            self.db_session.commit()
-
-        except Exception as e:
-            self.db_session.rollback()
-            spider.logger.error(f"Error saving item to database: {str(e)}")
-
-        return item
+    def __init__(self, store_uri, download_func=None, settings=None):
+        super().__init__(store_uri, download_func, settings)
+        self.db_session = next(get_db())
 
     def close_spider(self, spider):
+        """Close the database session when the spider is finished."""
         if self.db_session:
             self.db_session.close()
+
+    def file_path(self, request, response=None, info=None, *, item=None):
+        """
+        Define the storage path based on court ID, publication title, and publication date.
+        """
+        if not item:
+            logging.error("Item is None in file_path method.")
+            raise ValueError("Item passed to file_path is None.")
+
+        id_court = item['id_court']
+        publication_title = item['publication_title']
+        publication_date = item['fecha_publicacion']
+
+        # Sanitizing fields
+        sanitized_title = self._sanitize_string(publication_title)
+        sanitized_date = publication_date.replace("-", "")
+        document_name = request.meta['document_name']
+        sanitized_doc_name = self._sanitize_string(document_name)
+
+        # Extract file extension from URL or content type
+        file_url = request.url
+        extension = mimetypes.guess_extension(response.headers.get('Content-Type', b'').decode()) if response else None
+        if not extension:
+            # Fallback to the extension in the URL if response headers are unavailable
+            extension = os.path.splitext(file_url)[1]
+        if not extension:
+            # Default extension if none can be determined
+            extension = ".pdf"
+
+        # Create folder structure and filename
+        folder_name = f"{id_court}/{sanitized_title}_{sanitized_date}"
+        return f"{folder_name}/{sanitized_doc_name}{extension}"
+
+    def get_media_requests(self, item, info) -> List[Request]:
+        requests = [
+            Request(
+                url=document['document_url'],
+                meta={'document_name': document['document_name'], 'item': item}
+            )
+            for document in item['documents']
+        ]
+        logging.info(f"Generated {len(requests)} download requests for item {item['id_court']}.")
+        return requests 
+
+    def item_completed(self, results, item, info):
+        # Once all documents are downloaded, create the folder URL and update the database.
+
+        # Gather downloaded files
+        downloaded_files = [x['path'] for ok, x in results if ok]
+        if not downloaded_files:
+            logging.warning(f"No files downloaded for item {item['id_court']}.")
+            return item
+
+         # Generate folder URL using Filebrowser
+        id_court = item['id_court']
+        publication_title = item['publication_title']
+        publication_date = item['fecha_publicacion']
+
+        # Sanitizing fields
+        sanitized_title = self._sanitize_string(publication_title)
+        sanitized_date = publication_date.replace("-", "")
+        folder_name = f"{id_court}/{sanitized_title}_{sanitized_date}"
+        folder_path = os.path.join(self.FILE_STORAGE_PATH, folder_name)
+        folder_url = f"{self.FILEBROWSER_BASE_URL}/{folder_name}/"
+
+        # Ensure directory exists and move files
+        if downloaded_files:
+            os.makedirs(folder_path, exist_ok=True)
+
+        # Save folder URL in database
+        try:
+            self._save_to_database(item, folder_url)
+            logging.info(f"Stored folder URL in database: {folder_url}")
+        except SQLAlchemyError as e:
+            logging.error(f"Error storing folder URL in database: {e}")
+        finally:
+            item['folder_url'] = folder_url
+        return item
+
+    def _save_to_database(self, item, folder_url):
+        """
+        Save the item data to the database.
+        """
+        id_court = item['id_court']
+        publication_title = item['publication_title']
+        fecha_publicacion = item['fecha_publicacion']
+
+        Session = sessionmaker(bind=self.db_session.get_bind())
+        with Session() as session:
+            try:
+                # Fetch the court record
+                court = session.query(Court).filter_by(id_court=id_court).first()
+                if not court:
+                    logging.warning(f"Court with id_court={id_court} not found.")
+                    return
+
+                # Create and save the Movement record
+                movement = Movement(
+                    movement_date=fecha_publicacion,
+                    movement_type=publication_title,
+                    file=folder_url
+                )
+                session.add(movement)
+                session.flush()
+
+                # Link the Movement to the Court
+                court_movement = CourtMovement(
+                    court_id=court.id,
+                    movement_id=movement.id
+                )
+                session.add(court_movement)
+                session.commit()
+                logging.info(f"Movement and CourtMovement saved for court_id={id_court}.")
+            except SQLAlchemyError as e:
+                session.rollback()
+                logging.error(f"Database error: {e}")
+
+    @staticmethod
+    def _sanitize_string(value: str) -> str:
+        """
+        Sanitize a string by replacing non-alphanumeric characters with underscores.
+        """
+        return re.sub(r'[^\w\s]', '_', value).strip().replace(" ", "_")
 
