@@ -5,6 +5,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 envs = {
+    "environment": os.getenv("ENVIRONMENT", "local"),
     "postgresql": {
         "host": os.getenv("POSTGRES_HOST", "localhost"),
         "port": int(os.getenv("POSTGRES_PORT", 5432)),

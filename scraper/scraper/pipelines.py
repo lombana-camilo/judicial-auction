@@ -67,7 +67,8 @@ class SaveCourtsIdsPipeline:
 
 class SaveCourtsStatesPipeline(FilesPipeline):
     FILE_STORAGE_PATH = envs['filebrowser']['file_storage_path']
-    FILEBROWSER_BASE_URL = envs['filebrowser']['filebrowser_domain']
+    FILEBROWSER_DOMAIN = envs['filebrowser']['filebrowser_domain']
+    _main_folder_name = "court_movements"
 
     def __init__(self, store_uri, download_func=None, settings=None):
         super().__init__(store_uri, download_func, settings)
@@ -99,16 +100,14 @@ class SaveCourtsStatesPipeline(FilesPipeline):
         # Extract file extension from URL or content type
         file_url = request.url
         extension = mimetypes.guess_extension(response.headers.get('Content-Type', b'').decode()) if response else None
+        # Fallback to .pdf if extension is missing
         if not extension:
-            # Fallback to the extension in the URL if response headers are unavailable
-            extension = os.path.splitext(file_url)[1]
-        if not extension:
-            # Default extension if none can be determined
-            extension = ".pdf"
+            extension = os.path.splitext(file_url)[1] or ".pdf"  
 
         # Create folder structure and filename
-        folder_name = f"{id_court}/{sanitized_title}_{sanitized_date}"
-        return f"{folder_name}/{sanitized_doc_name}{extension}"
+        folder_path = os.path.join(self._main_folder_name, f"{id_court}/{sanitized_title}_{sanitized_date}")
+        return os.path.join(folder_path, f"{sanitized_doc_name}{extension}")
+
 
     def get_media_requests(self, item, info) -> List[Request]:
         requests = [
@@ -138,9 +137,9 @@ class SaveCourtsStatesPipeline(FilesPipeline):
         # Sanitizing fields
         sanitized_title = self._sanitize_string(publication_title)
         sanitized_date = publication_date.replace("-", "")
-        folder_name = f"{id_court}/{sanitized_title}_{sanitized_date}"
+        folder_name = os.path.join(self._main_folder_name, f"{id_court}/{sanitized_title}_{sanitized_date}")
         folder_path = os.path.join(self.FILE_STORAGE_PATH, folder_name)
-        folder_url = f"{self.FILEBROWSER_BASE_URL}/{folder_name}/"
+        folder_url = f"{self.FILEBROWSER_DOMAIN}/{folder_name}/"
 
         # Ensure directory exists and move files
         if downloaded_files:
@@ -171,6 +170,17 @@ class SaveCourtsStatesPipeline(FilesPipeline):
                 court = session.query(Court).filter_by(id_court=id_court).first()
                 if not court:
                     logging.warning(f"Court with id_court={id_court} not found.")
+                    return
+
+                # Check for existing movement with the same type and date
+                existing_movement = session.query(Movement).filter_by(
+                    movement_type=publication_title,
+                    movement_date=fecha_publicacion
+                ).first()
+                if existing_movement:
+                    logging.info(
+                        f"Duplicate movement detected: {publication_title} on {fecha_publicacion}. Skipping insertion."
+                    )
                     return
 
                 # Create and save the Movement record
