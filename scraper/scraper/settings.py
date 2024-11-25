@@ -61,7 +61,6 @@ load_dotenv()
 # Configure item pipelines
 # See https://docs.scrapy.org/en/latest/topics/item-pipeline.html
 ITEM_PIPELINES = {
-   "scraper.pipelines.SaveCourtsIdsPipeline": 300,
    "scraper.pipelines.SaveCourtsStatesPipeline": 400,
 }
 # files saving configuration
