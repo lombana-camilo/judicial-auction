@@ -4,10 +4,11 @@ services:
     image: filebrowser/filebrowser:latest
     container_name: filebrowser
     ports:
-      - "82:80" # Map port 90 on your host to Filebrowser's port
+      - "82:80"
     volumes:
-      - ./filebrowser/data:/srv    # Mount the directory to store your files
+      - ./filebrowser/data:/srv    # directory to store files
       - ./filebrowser/filebrowser.db:/database/filebrowser.db # Filebrowser's database
+      - ./filebrowser/filebrowser.json:/config/settings.json 
     environment:
       - FB_AUTH_METHOD=basic
     restart: unless-stopped

@@ -16,6 +16,11 @@ def clean_court_name(name):
     # Replace specific common variations and abbreviations
     name = name.replace("MÚLTIPLE", "MULTIPLE")
     name = name.replace("DE BOGOTÁ", "DE BOGOTA")
+
+    # Standardize "DEL CIRCUITO" and "CIRCUITO" to be treated the same
+    name = name.replace(" DEL CIRCUITO", " CIRCUITO")
+    name = name.replace("CIRCUITO", " CIRCUITO")  # Normalize spacing
+
     
     # Remove leading zeros from court numbers (for example, "06" -> "6")
     name = re.sub(r'\b0+(\d)', r'\1', name)

@@ -74,6 +74,16 @@ class SaveCourtsStatesPipeline(FilesPipeline):
         super().__init__(store_uri, download_func, settings)
         self.db_session = next(get_db())
 
+    def process_item(self, item, spider):
+        # Limit execution of this pipeline to 'courtStateSpider'.
+        if spider.name != "courtStateSpider":
+            return item
+
+        # Proceed with the regular FilesPipeline processing
+        return super().process_item(item, spider)
+
+
+
     def close_spider(self, spider):
         """Close the database session when the spider is finished."""
         if self.db_session:
