@@ -10,15 +10,16 @@ from db.models.municipalityModel import Municipality
 from db.postgres import get_db
 from helpers.cleanCourtName import clean_court_name
 from helpers.constructUrl import Category, construct_url
+from helpers.loggin import generate_log_file_path
 from scraper.items import CourtDataItem
 
 class CourtDataSpider(scrapy.Spider):
     name = "courtDataSpider"
 
     custom_settings = {
-        "LOG_FILE": "court_data_spider.log",  # save logs to file
+        "LOG_FILE": generate_log_file_path("courtDataSpider"),
         "LOG_LEVEL": "INFO",
-        "FEEDS": {"courtData.json": {"format": "json", "overwrite": True}},  # save file into json
+        "FEEDS": {generate_log_file_path("courtData",extension="json"): {"format": "json", "overwrite": True}},  # save file into json
     }
 
     def __init__(self, *args, **kwargs):
@@ -103,6 +104,7 @@ class CourtDataProcessor:
 
             for court_name, court_data in courtData.items():
                 cleaned_court_name = clean_court_name(court_name)
+                # print(cleaned_db_court_name, cleaned_court_name)
 
                 if cleaned_court_name == cleaned_db_court_name:
                     db_court.id_court = court_data['id_court']
@@ -138,4 +140,4 @@ class CourtDataProcessor:
         if self.unmatched_db_courts:
             self.spider.logger.info("Unmatched database courts:")
             for db_court in self.unmatched_db_courts:
-                self.spider.logger.info(f"- {db_court.name} (ID: {db_court.id_court})")
+                self.spider.logger.info(f"- {db_court.name}")

@@ -26,3 +26,4 @@ output/
 *assets/
 filebrowser/data
 .env*
+logs/
