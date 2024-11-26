@@ -115,7 +115,7 @@ class CourtStateSpider(scrapy.Spider):
                 })
 
             # case 2: links in "div.docs-publicacion"
-            else:
+            if not documents:
                 docs_section = response.css("div.docs-publicacion")
                 if docs_section:
                     # Extract all PDF links and filter by keywords
@@ -129,6 +129,23 @@ class CourtStateSpider(scrapy.Spider):
                                 "document_name": doc_name,
                                 "document_url" : constructDocumentUrl(doc_link)
                                 })
+
+            # case 3: links in main-title table
+            if not documents:
+                main_title_h2 = response.css("div.main-title h2::text").get("").strip().upper()
+                if any(keyword in main_title_h2 for keyword in self._valid_publication_names):
+                    last_row = response.css("div.main-title table tbody tr")[-1]  # Select the last row
+                    link_element = last_row.css("td a[href*='.pdf']")
+                    if link_element:
+                        doc_name = link_element.css("::text").get("").strip()
+                        doc_link = link_element.css("::attr(href)").get()
+                        if doc_link:
+                            documents.append({
+                                "document_name": doc_name,
+                                "document_url": constructDocumentUrl(doc_link)
+                            })
+
+
 
             publication_data["documents"] = documents
             self.scraped_data.append(publication_data)

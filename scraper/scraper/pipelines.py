@@ -99,9 +99,9 @@ class SaveCourtsStatesPipeline(FilesPipeline):
         folder_path = os.path.join(self.FILE_STORAGE_PATH, folder_name)
         folder_url = f"{self.FILEBROWSER_DOMAIN}/{folder_name}/"
 
-        # Ensure directory exists and move files
-        if downloaded_files:
-            os.makedirs(folder_path, exist_ok=True)
+        if not downloaded_files:
+            folder_url = "no documents found"
+
 
         # Save folder URL in database
         try:
@@ -134,10 +134,11 @@ class SaveCourtsStatesPipeline(FilesPipeline):
                 existing_movement = (
                     session.query(Movement)
                     .join(CourtMovement, CourtMovement.movement_id == Movement.id)
+                    .join(Court, Court.id == CourtMovement.court_id)
                     .filter(
                         Movement.movement_type == publication_title,
                         Movement.movement_date == fecha_publicacion,
-                        CourtMovement.court_id == id_court
+                        Court.id_court == id_court
                     )
                     .first()
                 )
