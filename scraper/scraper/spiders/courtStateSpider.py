@@ -1,37 +1,33 @@
 import scrapy
-import logging
 
 from db.models.courtModel import Court
 from db.models.municipalityModel import Municipality
 from db.postgres import get_db
 from helpers.constructUrl import Category, construct_url, constructDocumentUrl
+from helpers.loggin import generate_log_file_path
 from scraper.items import CourtStateItem
+from scraper.postprocessors.courtStateProcessor import CourtStateProcessor
 
 class CourtStateSpider(scrapy.Spider):
     name = "courtStateSpider"
     
     custom_settings = {
-        'LOG_FILE': 'court_state_spider.log',
-        'LOG_LEVEL': 'INFO',
-        "FEEDS": {"courtState.json": {"format": "json", "overwrite": True}},  # save file into JSON
+        "LOG_FILE": generate_log_file_path("courtStateSpider"),
+        "LOG_LEVEL": "INFO",
+        "FEEDS": {generate_log_file_path("courtState",extension="json"): {"format": "json", "overwrite": True}}
     }
 
-    valid_publication_names = ["ESTADO","TRASLADO"]
+    _valid_publication_names = ["ESTADO","TRASLADO"]
 
     def __init__(self, *args, **kwargs):
         super(CourtStateSpider, self).__init__(*args, **kwargs)
         self.db_session = next(get_db())
+        self.scraped_data = []
 
-    def close_spider(self, spider ):
-        if self.db_session:
-            logging.info("Closing database session")
-            self.db_session.close()
-        logging.info("Spider closed")
 
     def start_requests(self):
         try:
-            logging.info("Fetching active municipalities and courts")
-            print("Fetching active municipalities and courts")
+            self.logger.info("Fetching active municipalities and courts")
             active_municipalities_and_courts = (
                 self.db_session.query(Municipality.id_municipality, Court)
                 .join(Court, Court.id_municipality == Municipality.id_municipality)
@@ -41,10 +37,10 @@ class CourtStateSpider(scrapy.Spider):
             )
 
             if not active_municipalities_and_courts:
-                logging.error("No active municipalities or valid courts found, aborting the scrape.")
+                self.logger.error("No active municipalities or valid courts found, aborting the scrape.")
                 return
 
-            print(f"Total courts: {len(active_municipalities_and_courts)}")
+            self.logger.info(f"Total courts: {len(active_municipalities_and_courts)}")
             for _, court in active_municipalities_and_courts:
                 url = construct_url(court.id_court, Category.DESPACHO)
                 yield scrapy.Request(
@@ -53,22 +49,18 @@ class CourtStateSpider(scrapy.Spider):
                     meta={'id_court': court.id_court}
                 )
         except Exception as e:
-            logging.error(f"Error during start_requests: {str(e)}")
-            print(f"Error during start_requests: {str(e)}")
+            self.logger.error(f"Error during start_requests: {str(e)}")
         finally:
             self.db_session.close()
 
     def parse(self, response, **kwargs):
         id_court = response.meta['id_court']
 
-        logging.info(f"Processing URL: {response.url}")
-        print(f"Processing URL: {response.url}")
-
         # Extract publication elements
         publications = response.css("ul.list-group .list-group-item")
 
         if not publications:
-            logging.warning(f"No publications found on {response.url}.")
+            self.logger.warning(f"No publications found on {response.url}.")
             return
 
         publications_data = []
@@ -84,7 +76,7 @@ class CourtStateSpider(scrapy.Spider):
                 fecha_publicacion = fecha_publicacion_text_elements[1].strip()
 
                 # Filtering publications
-                if not any(keyword in publication_title.upper() for keyword in self.valid_publication_names):
+                if not any(keyword in publication_title.upper() for keyword in self._valid_publication_names):
                     continue 
 
                 publications_data.append(CourtStateItem({
@@ -94,18 +86,17 @@ class CourtStateSpider(scrapy.Spider):
                     "publication_url": publication_url,
                     } ))
             except Exception as e:
-                logging.error(f"Error extracting publication data: {str(e)}")
-                print(f"Error extracting publication data: {str(e)}")
+                self.logger.error(f"Error extracting publication data: {str(e)}")
                 continue
 
         for publication_data in publications_data:
             yield scrapy.Request(
                 url=publication_data["publication_url"],
-                callback=self.parse_pdf_link,
+                callback=self.parse_documents,
                 meta={'publication_data': publication_data}
             )
 
-    def parse_pdf_link(self, response):
+    def parse_documents(self, response):
         publication_data = response.meta['publication_data']
         publication_data["documents"] = []
 
@@ -133,17 +124,27 @@ class CourtStateSpider(scrapy.Spider):
                         doc_name = row.css("td a::text").get("").strip().upper()
                         doc_link = row.css("td a::attr(href)").get()
                         
-                        if doc_link and any(keyword in doc_name for keyword in self.valid_publication_names):
+                        if doc_link and any(keyword in doc_name for keyword in self._valid_publication_names):
                             documents.append({
                                 "document_name": doc_name,
                                 "document_url" : constructDocumentUrl(doc_link)
                                 })
 
             publication_data["documents"] = documents
+            self.scraped_data.append(publication_data)
 
             yield publication_data
         except Exception as e:
-            logging.error(f"Error processing PDF link: {str(e)}")
-            print(f"Error processing PDF link: {str(e)}")
+            self.logger.error(f"Error processing PDF link: {str(e)}")
+
+    def closed(self, spider):
+        # Process all scraped data in bulk and update the database
+        # self.logger.info("Processing scraped court data in bulk...")
+        # processor = CourtStateProcessor(self.db_session, spider=self)
+        # processor.process(self.scraped_data)
+        if self.db_session:
+            self.logger.info("Closing database session")
+            self.db_session.close()
+
 
 

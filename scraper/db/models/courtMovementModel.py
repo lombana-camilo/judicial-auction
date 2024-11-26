@@ -1,4 +1,4 @@
-from sqlalchemy import Column, ForeignKey, Integer, PrimaryKeyConstraint
+from sqlalchemy import Column, ForeignKey, Integer, PrimaryKeyConstraint, String
 from db.postgres import Base
 
 class CourtMovement(Base):
@@ -10,3 +10,4 @@ class CourtMovement(Base):
 
     court_id = Column(Integer, ForeignKey("rpa_judicial.courts.id_court", ondelete="CASCADE"), nullable=False)
     movement_id = Column(Integer, ForeignKey("rpa_judicial.movements.id", ondelete="CASCADE"), nullable=False)
+    publication_url = Column(String)

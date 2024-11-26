@@ -3,7 +3,6 @@ import mimetypes
 import os
 import re
 from typing import List
-from itemadapter.adapter import ItemAdapter
 from scrapy import Request
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import sessionmaker
@@ -13,7 +12,6 @@ from db.models.courtModel import Court
 from db.models.courtMovementModel import CourtMovement
 from db.models.movementsModel import Movement
 from db.postgres import get_db
-from helpers.cleanCourtName import clean_court_name
 from scrapy.pipelines.files import FilesPipeline
 
 class SaveCourtsStatesPipeline(FilesPipeline):
@@ -78,7 +76,6 @@ class SaveCourtsStatesPipeline(FilesPipeline):
             )
             for document in item['documents']
         ]
-        logging.info(f"Generated {len(requests)} download requests for item {item['id_court']}.")
         return requests 
 
     def item_completed(self, results, item, info):
@@ -88,7 +85,7 @@ class SaveCourtsStatesPipeline(FilesPipeline):
         downloaded_files = [x['path'] for ok, x in results if ok]
         if not downloaded_files:
             logging.warning(f"No files downloaded for item {item['id_court']}.")
-            return item
+            # return item
 
          # Generate folder URL using Filebrowser
         id_court = item['id_court']
@@ -109,7 +106,6 @@ class SaveCourtsStatesPipeline(FilesPipeline):
         # Save folder URL in database
         try:
             self._save_to_database(item, folder_url)
-            logging.info(f"Stored folder URL in database: {folder_url}")
         except SQLAlchemyError as e:
             logging.error(f"Error storing folder URL in database: {e}")
         finally:
@@ -123,6 +119,7 @@ class SaveCourtsStatesPipeline(FilesPipeline):
         id_court = item['id_court']
         publication_title = item['publication_title']
         fecha_publicacion = item['fecha_publicacion']
+        publication_url = item.get('publication_url')
 
         Session = sessionmaker(bind=self.db_session.get_bind())
         with Session() as session:
@@ -134,10 +131,16 @@ class SaveCourtsStatesPipeline(FilesPipeline):
                     return
 
                 # Check for existing movement with the same type and date
-                existing_movement = session.query(Movement).filter_by(
-                    movement_type=publication_title,
-                    movement_date=fecha_publicacion
-                ).first()
+                existing_movement = (
+                    session.query(Movement)
+                    .join(CourtMovement, CourtMovement.movement_id == Movement.id)
+                    .filter(
+                        Movement.movement_type == publication_title,
+                        Movement.movement_date == fecha_publicacion,
+                        CourtMovement.court_id == id_court
+                    )
+                    .first()
+                )
                 if existing_movement:
                     logging.info(
                         f"Duplicate movement detected: {publication_title} on {fecha_publicacion}. Skipping insertion."
@@ -156,7 +159,8 @@ class SaveCourtsStatesPipeline(FilesPipeline):
                 # Link the Movement to the Court
                 court_movement = CourtMovement(
                     court_id=court.id,
-                    movement_id=movement.id
+                    movement_id=movement.id,
+                    publication_url= publication_url
                 )
                 session.add(court_movement)
                 session.commit()
