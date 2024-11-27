@@ -20,7 +20,8 @@ services:
       container_name: scrapy
       volumes:
         - ./filebrowser/data:/srv  # Mount the same directory as Filebrowser
-        - ./scraper:/app          # Mount the Scrapy project for development
+        - ./scraper:/app          # Mount the Scrapy project 
+        - ./logs:/app/logs        # will save spiders' execution logs
       env_file:
         - .env
       depends_on:
