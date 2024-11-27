@@ -1,70 +1,50 @@
 import logging
 import mimetypes
 import os
-import re
 from typing import List
-from scrapy import Request
-from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import sessionmaker
-from config.envs import envs
 
-from db.models.courtModel import Court
-from db.models.courtMovementModel import CourtMovement
-from db.models.movementsModel import Movement
-from db.postgres import get_db
+from scrapy import Request
 from scrapy.pipelines.files import FilesPipeline
 
+from sqlalchemy.exc import SQLAlchemyError
+from db.postgres import get_db
+
+from enums.spider_names import SpiderNames
+from helpers.database_handler import DatabaseHandler
+from helpers.file_handler import MyFileHandler
+
 class SaveCourtsStatesPipeline(FilesPipeline):
-    FILE_STORAGE_PATH = envs['filebrowser']['file_storage_path']
-    FILEBROWSER_DOMAIN = envs['filebrowser']['filebrowser_domain']
-    _main_folder_name = "court_movements"
 
     def __init__(self, store_uri, download_func=None, settings=None):
         super().__init__(store_uri, download_func, settings)
-        self.db_session = next(get_db())
+        self._db_handler = DatabaseHandler(next(get_db()))
+        self._file_handler = MyFileHandler()
 
     def process_item(self, item, spider):
         # Limit execution of this pipeline to 'courtStateSpider'.
-        if spider.name != "courtStateSpider":
+        if spider.name != SpiderNames.COURT_STATE.value:
             return item
-
         # Proceed with the regular FilesPipeline processing
         return super().process_item(item, spider)
 
-
-
-    def close_spider(self, spider):
-        """Close the database session when the spider is finished."""
-        if self.db_session:
-            self.db_session.close()
-
     def file_path(self, request, response=None, info=None, *, item=None):
-        """
-        Define the storage path based on court ID, publication title, and publication date.
-        """
+        """Generate the file storage path."""
         if not item:
             logging.error("Item is None in file_path method.")
             raise ValueError("Item passed to file_path is None.")
 
-        id_court = item['id_court']
-        publication_title = item['publication_title']
-        publication_date = item['fecha_publicacion']
+        folder_path = self._file_handler.create_folder_path(
+            court_id=item['id_court'],
+            title=item['publication_title'],
+            date=item['fecha_publicacion']
+        )
 
-        # Sanitizing fields
-        sanitized_title = self._sanitize_string(publication_title)
-        sanitized_date = publication_date.replace("-", "")
-        document_name = request.meta['document_name']
-        sanitized_doc_name = self._sanitize_string(document_name)
+        sanitized_doc_name = self._file_handler.sanitize_string(request.meta['document_name'])
 
-        # Extract file extension from URL or content type
-        file_url = request.url
-        extension = mimetypes.guess_extension(response.headers.get('Content-Type', b'').decode()) if response else None
-        # Fallback to .pdf if extension is missing
-        if not extension:
-            extension = os.path.splitext(file_url)[1] or ".pdf"  
+        # Extract file extension from URL or .pdf
+        extension = mimetypes.guess_extension(request.url.split('.')[-1]) or ".pdf"
 
         # Create folder structure and filename
-        folder_path = os.path.join(self._main_folder_name, f"{id_court}/{sanitized_title}_{sanitized_date}")
         return os.path.join(folder_path, f"{sanitized_doc_name}{extension}")
 
 
@@ -87,93 +67,31 @@ class SaveCourtsStatesPipeline(FilesPipeline):
             logging.warning(f"No files downloaded for item {item['id_court']}.")
             # return item
 
-         # Generate folder URL using Filebrowser
-        id_court = item['id_court']
-        publication_title = item['publication_title']
-        publication_date = item['fecha_publicacion']
-
-        # Sanitizing fields
-        sanitized_title = self._sanitize_string(publication_title)
-        sanitized_date = publication_date.replace("-", "")
-        folder_name = os.path.join(self._main_folder_name, f"{id_court}/{sanitized_title}_{sanitized_date}")
-        folder_path = os.path.join(self.FILE_STORAGE_PATH, folder_name)
-        folder_url = f"{self.FILEBROWSER_DOMAIN}/{folder_name}/"
+        folder_path = self._file_handler.create_folder_path(
+            court_id=item['id_court'],
+            title=item['publication_title'],
+            date=item['fecha_publicacion']
+        )
+        folder_url = self._file_handler.generate_public_url(folder_path)
 
         if not downloaded_files:
             folder_url = "no documents found"
 
-
         # Save folder URL in database
         try:
-            self._save_to_database(item, folder_url)
+            self._db_handler.save_movement(
+                spider=info.spider,
+                court_id=item['id_court'],
+                title=item['publication_title'],
+                date=item['fecha_publicacion'],
+                publication_url=item.get('publication_url'),
+                folder_url=folder_url
+            )
         except SQLAlchemyError as e:
             logging.error(f"Error storing folder URL in database: {e}")
         finally:
             item['folder_url'] = folder_url
         return item
 
-    def _save_to_database(self, item, folder_url):
-        """
-        Save the item data to the database.
-        """
-        id_court = item['id_court']
-        publication_title = item['publication_title']
-        fecha_publicacion = item['fecha_publicacion']
-        publication_url = item.get('publication_url')
-
-        Session = sessionmaker(bind=self.db_session.get_bind())
-        with Session() as session:
-            try:
-                # Fetch the court record
-                court = session.query(Court).filter_by(id_court=id_court).first()
-                if not court:
-                    logging.warning(f"Court with id_court={id_court} not found.")
-                    return
-
-                # Check for existing movement with the same type and date
-                existing_movement = (
-                    session.query(Movement)
-                    .join(CourtMovement, CourtMovement.movement_id == Movement.id)
-                    .join(Court, Court.id == CourtMovement.court_id)
-                    .filter(
-                        Movement.movement_type == publication_title,
-                        Movement.movement_date == fecha_publicacion,
-                        Court.id_court == id_court
-                    )
-                    .first()
-                )
-                if existing_movement:
-                    logging.info(
-                        f"Duplicate movement detected: {publication_title} on {fecha_publicacion}. Skipping insertion."
-                    )
-                    return
-
-                # Create and save the Movement record
-                movement = Movement(
-                    movement_date=fecha_publicacion,
-                    movement_type=publication_title,
-                    file=folder_url
-                )
-                session.add(movement)
-                session.flush()
-
-                # Link the Movement to the Court
-                court_movement = CourtMovement(
-                    court_id=court.id,
-                    movement_id=movement.id,
-                    publication_url= publication_url
-                )
-                session.add(court_movement)
-                session.commit()
-                logging.info(f"Movement and CourtMovement saved for court_id={id_court}.")
-            except SQLAlchemyError as e:
-                session.rollback()
-                logging.error(f"Database error: {e}")
-
-    @staticmethod
-    def _sanitize_string(value: str) -> str:
-        """
-        Sanitize a string by replacing non-alphanumeric characters with underscores.
-        """
-        return re.sub(r'[^\w\s]', '_', value).strip().replace(" ", "_")
-
+    def close_spider(self, spider):
+        self._db_handler.close()

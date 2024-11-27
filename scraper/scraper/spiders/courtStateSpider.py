@@ -1,48 +1,46 @@
 import scrapy
 
-from db.models.courtModel import Court
-from db.models.municipalityModel import Municipality
+#db
 from db.postgres import get_db
-from helpers.constructUrl import Category, construct_url, constructDocumentUrl
-from helpers.loggin import generate_log_file_path
+
+#helpers
+from enums.categories import Category
+from enums.spider_names import SpiderNames
+from helpers.database_handler import DatabaseHandler
+from helpers.logger import LoggerHelper
+from helpers.url_builder import URLBuilder
 from scraper.items import CourtStateItem
-from scraper.postprocessors.courtStateProcessor import CourtStateProcessor
 
 class CourtStateSpider(scrapy.Spider):
-    name = "courtStateSpider"
+    name = SpiderNames.COURT_STATE.value
     
     custom_settings = {
-        "LOG_FILE": generate_log_file_path("courtStateSpider"),
+        "LOG_FILE": LoggerHelper.generate_log_file_path("courtStateSpider"),
         "LOG_LEVEL": "INFO",
-        "FEEDS": {generate_log_file_path("courtState",extension="json"): {"format": "json", "overwrite": True}}
+        "FEEDS": {LoggerHelper.generate_log_file_path("courtState",extension="json"): {"format": "json", "overwrite": True}},
+        "DOWNLOAD_WARNSIZE": 100 * 1024 * 1024,  # 100 MB
+        "DOWNLOAD_MAXSIZE": 200 * 1024 * 1024,  # 200 MB
     }
 
     _valid_publication_names = ["ESTADO","TRASLADO"]
 
     def __init__(self, *args, **kwargs):
         super(CourtStateSpider, self).__init__(*args, **kwargs)
-        self.db_session = next(get_db())
-        self.scraped_data = []
+        self.db_handler = DatabaseHandler(next(get_db()))
 
 
     def start_requests(self):
         try:
             self.logger.info("Fetching active municipalities and courts")
-            active_municipalities_and_courts = (
-                self.db_session.query(Municipality.id_municipality, Court)
-                .join(Court, Court.id_municipality == Municipality.id_municipality)
-                .filter(Municipality.active.is_(True))
-                .filter(Court.id_court.isnot(None))
-                .all()
-            )
+            active_courts = self.db_handler.fetch_active_courts()
 
-            if not active_municipalities_and_courts:
+            if not active_courts:
                 self.logger.error("No active municipalities or valid courts found, aborting the scrape.")
                 return
 
-            self.logger.info(f"Total courts: {len(active_municipalities_and_courts)}")
-            for _, court in active_municipalities_and_courts:
-                url = construct_url(court.id_court, Category.DESPACHO)
+            self.logger.info(f"Total courts: {len(active_courts)}")
+            for _, court in active_courts:
+                url = URLBuilder.construct_url(court.id_court, Category.DESPACHO)
                 yield scrapy.Request(
                     url=url,
                     callback=self.parse,
@@ -51,7 +49,7 @@ class CourtStateSpider(scrapy.Spider):
         except Exception as e:
             self.logger.error(f"Error during start_requests: {str(e)}")
         finally:
-            self.db_session.close()
+            self.db_handler.close()
 
     def parse(self, response, **kwargs):
         id_court = response.meta['id_court']
@@ -111,7 +109,7 @@ class CourtStateSpider(scrapy.Spider):
             if pdf_link:
                 documents.append({
                     "document_name":pdf_name,
-                    "document_url": constructDocumentUrl(pdf_link)
+                    "document_url": URLBuilder.construct_document_url(pdf_link)
                 })
 
             # case 2: links in "div.docs-publicacion"
@@ -127,41 +125,39 @@ class CourtStateSpider(scrapy.Spider):
                         if doc_link and any(keyword in doc_name for keyword in self._valid_publication_names):
                             documents.append({
                                 "document_name": doc_name,
-                                "document_url" : constructDocumentUrl(doc_link)
+                                "document_url" : URLBuilder.construct_document_url(doc_link)
                                 })
 
             # case 3: links in main-title table
             if not documents:
                 main_title_h2 = response.css("div.main-title h2::text").get("").strip().upper()
                 if any(keyword in main_title_h2 for keyword in self._valid_publication_names):
-                    last_row = response.css("div.main-title table tbody tr")[-1]  # Select the last row
-                    link_element = last_row.css("td a[href*='.pdf']")
-                    if link_element:
-                        doc_name = link_element.css("::text").get("").strip()
-                        doc_link = link_element.css("::attr(href)").get()
-                        if doc_link:
-                            documents.append({
-                                "document_name": doc_name,
-                                "document_url": constructDocumentUrl(doc_link)
-                            })
-
+                    table_rows = response.css("div.main-title table tbody tr")
+                    if table_rows:
+                        last_row = table_rows[-1]  # Select the last row
+                        link_element = last_row.css("td a[href*='.pdf']")
+                        if link_element:
+                            doc_name = link_element.css("::text").get("").strip()
+                            doc_link = link_element.css("::attr(href)").get()
+                            if doc_link:
+                                documents.append({
+                                    "document_name": doc_name,
+                                    "document_url": URLBuilder.construct_document_url(doc_link)
+                                })
+            if not documents:
+                self.logger.warning(f"No documents found for the url {response.url}.")
 
 
             publication_data["documents"] = documents
-            self.scraped_data.append(publication_data)
 
             yield publication_data
         except Exception as e:
             self.logger.error(f"Error processing PDF link: {str(e)}")
 
     def closed(self, spider):
-        # Process all scraped data in bulk and update the database
-        # self.logger.info("Processing scraped court data in bulk...")
-        # processor = CourtStateProcessor(self.db_session, spider=self)
-        # processor.process(self.scraped_data)
-        if self.db_session:
+        if self.db_handler:
             self.logger.info("Closing database session")
-            self.db_session.close()
+            self.db_handler.close()
 
 
 
