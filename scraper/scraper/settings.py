@@ -46,18 +46,6 @@ load_dotenv()
 #    "scraper.middlewares.ScraperSpiderMiddleware": 543,
 #}
 
-# Enable or disable downloader middlewares
-# See https://docs.scrapy.org/en/latest/topics/downloader-middleware.html
-#DOWNLOADER_MIDDLEWARES = {
-#    "scraper.middlewares.ScraperDownloaderMiddleware": 543,
-#}
-
-# Enable or disable extensions
-# See https://docs.scrapy.org/en/latest/topics/extensions.html
-#EXTENSIONS = {
-#    "scrapy.extensions.telnet.TelnetConsole": None,
-#}
-
 # Configure item pipelines
 # See https://docs.scrapy.org/en/latest/topics/item-pipeline.html
 ITEM_PIPELINES = {
@@ -93,13 +81,26 @@ REQUEST_FINGERPRINTER_IMPLEMENTATION = "2.7"
 TWISTED_REACTOR = "twisted.internet.asyncioreactor.AsyncioSelectorReactor"
 FEED_EXPORT_ENCODING = "utf-8"
 
+# Scrapyd settings - scrapeops && Selenium settings
+SCRAPEOPS_API_KEY = 'ee771373-d8f8-4605-a37e-3e175d169b37'
+SCRAPEOPS_ENABLED = True
+
+
+EXTENSIONS = {
+    'scrapeops_scrapy.extension.ScrapeOpsMonitor': 500, 
+#    "scrapy.extensions.telnet.TelnetConsole": None,
+#    "scraper.middlewares.ScraperDownloaderMiddleware": 543,
+}
+
+DOWNLOADER_MIDDLEWARES = {
+    'scrapeops_scrapy.middleware.retry.RetryMiddleware': 550,
+    'scrapy.downloadermiddlewares.retry.RetryMiddleware': None,
+    "scraper.middlewares.SeleniumMiddleware": 800,
+}
+
 # Enable Scrapy-Selenium
 SELENIUM_DRIVER_NAME = 'firefox'
 SELENIUM_DRIVER_EXECUTABLE_PATH = GeckoDriverManager().install()
 SELENIUM_DRIVER_ARGUMENTS = ['--headless']
 # SELENIUM_DRIVER_ARGUMENTS = []
-
-DOWNLOADER_MIDDLEWARES = {
-   "scraper.middlewares.SeleniumMiddleware": 800,
-}
 

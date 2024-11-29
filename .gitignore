@@ -27,3 +27,5 @@ output/
 filebrowser/data
 .env*
 logs/
+scraper/build/
+*eggs/

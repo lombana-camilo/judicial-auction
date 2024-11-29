@@ -4,8 +4,11 @@ WORKDIR /app
 
 # Install system dependencies including PostgreSQL development libraries
 RUN apt-get update && apt-get install -y \
-    gcc \
+    build-essential \
     libpq-dev \
+    gcc \
+    libffi-dev \
+    zlib1g-dev \
     wget \
     firefox-esr \
     libgtk-3-0 \

@@ -1,3 +1,4 @@
+import pkg_resources
 import os
 from pathlib import Path
 from sqlalchemy import create_engine
@@ -19,22 +20,19 @@ database_name = envs['postgresql']['name']
 ssh_host = envs['postgresql']['ssh_host']
 ssh_port = envs['postgresql']['ssh_port']
 ssh_user = envs['postgresql']['ssh_user']
-ssh_key_path = envs['postgresql']['ssh_key_path']
-
-# Resolve the SSH key path relative to this file's directory
 current_dir = Path(__file__).parent  # Directory of the current file
-resolved_ssh_key_path = (current_dir / ssh_key_path).resolve()
+ssh_key_path = pkg_resources.resource_filename('db', 'liquittyOk.pem')
 
 if environment == "local":
     # Verify that the SSH key file exists
-    if not resolved_ssh_key_path.exists():
-        raise FileNotFoundError(f"SSH key file not found at: {resolved_ssh_key_path}")
+    if not Path(ssh_key_path):
+        raise FileNotFoundError(f"SSH key file not found at: {ssh_key_path}")
 
     # Set up the SSH tunnel
     server = SSHTunnelForwarder(
         (ssh_host, ssh_port),
         ssh_username=ssh_user,
-        ssh_private_key=str(resolved_ssh_key_path),
+        ssh_private_key=str(ssh_key_path),
         remote_bind_address=(remote_host, 5432),
         local_bind_address=('localhost', 5432)
     )

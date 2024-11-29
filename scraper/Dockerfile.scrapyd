@@ -1,0 +1,31 @@
+FROM python:3.9-slim
+
+WORKDIR /app
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y \
+    firefox-esr \
+    libgtk-3-0 \
+    libdbus-glib-1-2 \
+    libxt6 \
+    libxext6 \
+    libxrender1 \
+    libasound2 \
+    && apt-get clean
+
+# Install Python dependencies
+COPY requirements.txt requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Install Scrapyd
+RUN pip install --no-cache-dir scrapyd
+
+# Copy Scrapyd configuration
+COPY scrapyd.conf /etc/scrapyd/scrapyd.conf
+
+# Expose Scrapyd port
+EXPOSE 6800
+
+# Start Scrapyd
+CMD ["scrapyd"]
+
