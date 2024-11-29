@@ -7,8 +7,6 @@ __pycache__/
 
 # Ignore logs and temporary files
 *.log
-*.db
-*.json
 
 # Ignore OS-specific and editor-specific files
 .DS_Store
@@ -29,3 +27,4 @@ filebrowser/data
 logs/
 scraper/build/
 *eggs/
+pyrightconfig.json
