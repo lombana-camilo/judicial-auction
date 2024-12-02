@@ -19,7 +19,8 @@ RUN apt-get update && apt-get install -y \
     libasound2 \
     xz-utils \
     libgcc1 \
-    libgconf-2-4
+    libgconf-2-4 \
+    netcat-openbsd
 
 # Download and install GeckoDriver
 ARG GECKO_VERSION=0.35.0
@@ -38,5 +39,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy the Scrapy project
 COPY . .
 
-# Keep the container running
-CMD ["tail", "-f", "/dev/null"]
+# Copy the entry script
+COPY docker_entry_point.sh /docker_entry_point.sh
+RUN chmod +x /docker_entry_point.sh
+
+# Use the custom entry script
+ENTRYPOINT ["/docker_entry_point.sh"]
