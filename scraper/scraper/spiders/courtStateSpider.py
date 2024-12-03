@@ -53,6 +53,7 @@ class CourtStateSpider(scrapy.Spider):
 
     def parse(self, response, **kwargs):
         id_court = response.meta['id_court']
+        print(response.url)
 
         # Extract publication elements
         publications = response.css("ul.list-group .list-group-item")
@@ -134,16 +135,20 @@ class CourtStateSpider(scrapy.Spider):
                 if any(keyword in main_title_h2 for keyword in self._valid_publication_names):
                     table_rows = response.css("div.main-title table tbody tr")
                     if table_rows:
-                        last_row = table_rows[-1]  # Select the last row
-                        link_element = last_row.css("td a[href*='.pdf']")
-                        if link_element:
-                            doc_name = link_element.css("::text").get("").strip()
-                            doc_link = link_element.css("::attr(href)").get()
-                            if doc_link:
-                                documents.append({
-                                    "document_name": doc_name,
-                                    "document_url": URLBuilder.construct_document_url(doc_link)
-                                })
+                        # Iterate through the rows in reverse order to get the last valid link
+                        for row in reversed(table_rows):
+                            link_element = row.css("td a[href*='.pdf']")
+                            if link_element:
+                                doc_name = link_element.css("::text").get("").strip()
+                                doc_link = link_element.css("::attr(href)").get()
+                                if doc_link:
+                                    documents.append({
+                                        "document_name": doc_name,
+                                        "document_url": URLBuilder.construct_document_url(doc_link)
+                                    })
+                                    # Stop once a valid link is found
+                                    break  
+
             if not documents:
                 self.logger.warning(f"No documents found for the url {response.url}.")
 
