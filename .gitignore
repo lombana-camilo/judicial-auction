@@ -23,6 +23,7 @@ output/
 
 *assets/
 filebrowser/data/
+filebrowser/filebrowser.db
 .env*
 logs/
 scraper/build/
