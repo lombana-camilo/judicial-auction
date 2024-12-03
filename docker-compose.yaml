@@ -11,7 +11,7 @@ services:
     volumes:
       - ./filebrowser/data:/srv    # Directory to store files
       - ./filebrowser/filebrowser.db:/database/filebrowser.db # Filebrowser's database
-      - ./filebrowser/filebrowser.json:/config/settings.json 
+      - ./filebrowser/filebrowser.json:/.filebrowser.json 
     environment:
       - FB_AUTH_METHOD=basic
     restart: unless-stopped

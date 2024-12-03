@@ -22,7 +22,7 @@ __pycache__/
 output/
 
 *assets/
-filebrowser/data
+filebrowser/data/
 .env*
 logs/
 scraper/build/

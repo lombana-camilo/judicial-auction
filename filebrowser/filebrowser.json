@@ -1,7 +1,7 @@
 {
   "port": 80,
   "noAuth": false,
-  "baseURL": "/myfilebrowser",
+  "baseURL": "/scrapyfiles",
   "address": "",
   "alternativeReCaptcha": false,
   "reCaptchaKey": "",
@@ -12,6 +12,7 @@
   "allowCommands": true,
   "allowEdit": true,
   "allowNew": true,
+  "root": "/srv",
   "commands": [
     "ls",
     "df"
