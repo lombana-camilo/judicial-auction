@@ -89,6 +89,22 @@ class DatabaseHandler:
             self._session.rollback()
             raise e
 
+    def fetch_old_court_movements(self, cutoff_date):
+        """Fetch court movements older than the cutoff date."""
+        return (
+            self._session.query(Movement)
+            .join(CourtMovement, CourtMovement.movement_id == Movement.id)
+            .filter(Movement.movement_date < cutoff_date)
+            .all()
+            )
+
+    def delete_movement(self, movement_id):
+        """Delete a movement by its ID."""
+        movement = self._session.query(Movement).filter_by(id=movement_id).first()
+        if movement:
+            self._session.delete(movement)
+            self._session.commit()
+
     def close(self):
         """Closes the session."""
         self._session.close()
