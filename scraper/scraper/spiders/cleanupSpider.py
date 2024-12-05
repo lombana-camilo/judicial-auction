@@ -33,7 +33,7 @@ class CleanupSpider(scrapy.Spider):
             self.logger.error(f"Error during cleanup process: {str(e)}")
         finally:
             self.db_handler.close()
-            # Return an empty iterable to satisfy the Scrapy API
+            # Return an empty iterable to satisfy scrapy
             yield scrapy.Request("data:,")
 
     def parse(self, response, **kwargs):
@@ -71,7 +71,6 @@ class CleanupSpider(scrapy.Spider):
                 return
 
             files_deleted = False
-            # Walk through the logs folder recursively
             for root, dirs, files in os.walk(logs_folder):
                 for file in files:
                     if file.endswith((".log", ".json")):

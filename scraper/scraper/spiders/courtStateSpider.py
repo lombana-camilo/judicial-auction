@@ -1,4 +1,6 @@
+from datetime import datetime, timedelta
 import scrapy
+from config.envs import envs
 
 #db
 from db.postgres import get_db
@@ -27,6 +29,8 @@ class CourtStateSpider(scrapy.Spider):
     def __init__(self, *args, **kwargs):
         super(CourtStateSpider, self).__init__(*args, **kwargs)
         self.db_handler = DatabaseHandler(next(get_db()))
+        self.cleanup_days = int(envs["cleanup"]["movements_and_files"])
+        self.cutoff_date = datetime.now() - timedelta(days=self.cleanup_days)
 
 
     def start_requests(self):
@@ -74,9 +78,22 @@ class CourtStateSpider(scrapy.Spider):
                 fecha_publicacion_text_elements = publication.css("p.publish-date::text").getall()
                 fecha_publicacion = fecha_publicacion_text_elements[1].strip()
 
+                try:
+                    fecha_publicacion_date = datetime.strptime(fecha_publicacion, "%Y-%m-%d")
+                except ValueError:
+                    self.logger.warning(f"Invalid fecha_publicacion format: {fecha_publicacion}. Skipping.")
+                    continue
+
+
                 # Filtering publications
                 if not any(keyword in publication_title.upper() for keyword in self._valid_publication_names):
                     continue 
+
+                # Skip publications older than the cutoff date
+                if fecha_publicacion_date < self.cutoff_date:
+                    self.logger.info(f"Skipping publication '{publication_title}' with date {fecha_publicacion_date} as it exceeds cleanup_days.")
+                    continue
+
 
                 publications_data.append(CourtStateItem({
                     "id_court": id_court,
