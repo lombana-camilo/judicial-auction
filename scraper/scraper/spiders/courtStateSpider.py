@@ -57,7 +57,6 @@ class CourtStateSpider(scrapy.Spider):
 
     def parse(self, response, **kwargs):
         id_court = response.meta['id_court']
-        print(response.url)
 
         # Extract publication elements
         publications = response.css("ul.list-group .list-group-item")
