@@ -14,7 +14,7 @@ class URLBuilder:
 
         Args:
             id_value (str): The ID value to include in the URL.
-            category (Category): The category type (MUNI or DESPACHO).
+            category (Category): The category type (DEPARTAMENTO, MUNI, or DESPACHO).
 
         Returns:
             str: The constructed URL.
@@ -27,14 +27,17 @@ class URLBuilder:
             "_co_com_avanti_efectosProcesales_PublicacionesEfectosProcesalesPortlet_INSTANCE_qOzzZevqIWbb_action": "filterCategories",
         }
 
-        if category == Category.MUNI:
+        if category == Category.DEPARTAMENTO:
+            params["_co_com_avanti_efectosProcesales_PublicacionesEfectosProcesalesPortlet_INSTANCE_qOzzZevqIWbb_tipoCategoria"] = "depto"
+            params["_co_com_avanti_efectosProcesales_PublicacionesEfectosProcesalesPortlet_INSTANCE_qOzzZevqIWbb_idDepto"] = id_value
+        elif category == Category.MUNI:
             params["_co_com_avanti_efectosProcesales_PublicacionesEfectosProcesalesPortlet_INSTANCE_qOzzZevqIWbb_tipoCategoria"] = "muni"
             params["_co_com_avanti_efectosProcesales_PublicacionesEfectosProcesalesPortlet_INSTANCE_qOzzZevqIWbb_idMuni"] = id_value
         elif category == Category.DESPACHO:
             params["_co_com_avanti_efectosProcesales_PublicacionesEfectosProcesalesPortlet_INSTANCE_qOzzZevqIWbb_tipoCategoria"] = "despacho"
             params["_co_com_avanti_efectosProcesales_PublicacionesEfectosProcesalesPortlet_INSTANCE_qOzzZevqIWbb_idDespacho"] = id_value
         else:
-            raise ValueError("Invalid category provided. Use Category.MUNI or Category.DESPACHO.")
+            raise ValueError("Invalid category provided. Use Category.DEPARTAMENTO, Category.MUNI, or Category.DESPACHO.")
 
         return URLBuilder.__BASE_URL + '&'.join([f"{key}={value}" for key, value in params.items()])
 
