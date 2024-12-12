@@ -1,8 +1,10 @@
 from scrapy import Spider
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
+from db.models.courtAllModel import CourtAll
 from db.models.courtModel import Court
 from db.models.courtMovementModel import CourtMovement
+from db.models.departmentModel import Department
 from db.models.movementsModel import Movement
 from db.models.municipalityModel import Municipality
 
@@ -104,6 +106,67 @@ class DatabaseHandler:
         if movement:
             self._session.delete(movement)
             self._session.commit()
+
+    def insert_department(self, department_id, department_name):
+        """Insert a department into the database using ORM models."""
+        try:
+            department = Department(id_department=department_id, name=department_name)
+            self._session.merge(department)  # Merge to avoid duplicates
+            self._session.commit()
+        except SQLAlchemyError as e:
+            self._session.rollback()
+            raise e
+
+    def fetch_departments(self):
+        """Fetch all departments from the database."""
+        try:
+            return self._session.query(Department).all()
+        except SQLAlchemyError as e:
+            raise e
+
+    def insert_municipality(self, municipality_id, municipality_name, department_id):
+        """Insert a municipality into the database using ORM models."""
+        try:
+            municipality = Municipality(
+                id_municipality=municipality_id, 
+                name=municipality_name, 
+                department_id=department_id
+            )
+            self._session.merge(municipality)  # Merge to avoid duplicates
+            self._session.commit()
+        except SQLAlchemyError as e:
+            self._session.rollback()
+            raise e
+
+    def fetch_municipalities(self):
+        """Fetch all municipalities from the database."""
+        try:
+            return self._session.query(Municipality).all()
+        except SQLAlchemyError as e:
+            raise e
+
+    def insert_court_all(self, court_id, court_name, municipality_id):
+        """Insert a court into the database using ORM models."""
+        try:
+            court = CourtAll(
+                id_court=court_id, 
+                name=court_name, 
+                id_municipality=municipality_id
+            )
+            self._session.merge(court)  # Merge to avoid duplicates
+            self._session.commit()
+        except SQLAlchemyError as e:
+            self._session.rollback()
+            raise e
+
+    def fetch_courts(self):
+        """Fetch all courts from the database."""
+        try:
+            return self._session.query(Court).all()
+        except SQLAlchemyError as e:
+            raise e
+        self._session.commit()
+
 
     def close(self):
         """Closes the session."""
