@@ -1,4 +1,3 @@
-from webdriver_manager.firefox import GeckoDriverManager
 from dotenv import load_dotenv
 from config.envs import envs
 
@@ -81,7 +80,7 @@ REQUEST_FINGERPRINTER_IMPLEMENTATION = "2.7"
 TWISTED_REACTOR = "twisted.internet.asyncioreactor.AsyncioSelectorReactor"
 FEED_EXPORT_ENCODING = "utf-8"
 
-# Scrapyd settings - scrapeops && Selenium settings
+# Scrapyd settings - scrapeops 
 SCRAPEOPS_API_KEY = 'ee771373-d8f8-4605-a37e-3e175d169b37'
 SCRAPEOPS_ENABLED = True
 
@@ -95,12 +94,5 @@ EXTENSIONS = {
 DOWNLOADER_MIDDLEWARES = {
     'scrapeops_scrapy.middleware.retry.RetryMiddleware': 550,
     'scrapy.downloadermiddlewares.retry.RetryMiddleware': None,
-    "scraper.middlewares.SeleniumMiddleware": 800,
 }
-
-# Enable Scrapy-Selenium
-SELENIUM_DRIVER_NAME = 'firefox'
-SELENIUM_DRIVER_EXECUTABLE_PATH = GeckoDriverManager().install()
-SELENIUM_DRIVER_ARGUMENTS = ['--headless']
-# SELENIUM_DRIVER_ARGUMENTS = []
 
