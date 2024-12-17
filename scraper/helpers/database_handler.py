@@ -15,7 +15,7 @@ class DatabaseHandler:
 
     def fetch_active_municipalities(self):
         """Fetches active municipalities."""
-        return self._session.query(Municipality).filter_by(active=True).all()
+        return self._session.query(Municipality).filter_by(active=True).order_by(Municipality.name).all()
 
     def fetch_pending_courts_to_update(self):
         """Fetches courts with missing IDs."""

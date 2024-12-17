@@ -29,7 +29,7 @@ class CourtNameCleaner:
             "COMPETENCIAS": "COMPETENCIA",
             "SENTENCIAS": "SENTENCIA",
             "PEQUEÑAS CAUSA Y COMPETENCIA": "PEQUEÑAS CAUSA COMPETENCIA",
-            "DE BOGOTA": "BOGOTA",
+            " DE ": " ",
             " - ": " ",  # Replace " - " with a space
         }
 
