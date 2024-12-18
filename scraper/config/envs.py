@@ -28,6 +28,8 @@ envs = {
         "logs": os.getenv("CLEANUP_LOGS_DAYS", 30),
     },
     "scrapeops":{
-        "apy_key": os.getenv("SCRAPEOPS_API_KEY")
+        "apy_key": os.getenv("SCRAPEOPS_API_KEY"),
+        "random_headers_active": os.getenv("SCRAPEOPS_RANDOM_HEADERS_ACTIVE", False),
+        "num_results": os.getenv("SCRAPEOPS_RANDOM_HEADERS_NUM_RESULTS", 50),
     }
 }
