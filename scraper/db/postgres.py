@@ -23,7 +23,7 @@ ssh_user = envs['postgresql']['ssh_user']
 current_dir = Path(__file__).parent  # Directory of the current file
 ssh_key_path = pkg_resources.resource_filename('db', 'liquittyOk.pem')
 
-if environment == "local":
+if environment == "remote":
     # Verify that the SSH key file exists
     if not Path(ssh_key_path):
         raise FileNotFoundError(f"SSH key file not found at: {ssh_key_path}")

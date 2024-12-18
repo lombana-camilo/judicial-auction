@@ -21,10 +21,13 @@ envs = {
         "filebrowser_domain": os.getenv("FILEBROWSER_DOMAIN", "localhost:82"),
     },
     "scrapyd":{
-        "url": os.getenv("SCRAPYD_URL","localhost:8600")
+        "url": os.getenv("SCRAPYD_URL","localhost:8600"),
     },
     "cleanup":{
         "movements_and_files": os.getenv("CLEANUP_MOVEMENTS_DAYS", 180),
         "logs": os.getenv("CLEANUP_LOGS_DAYS", 30),
+    },
+    "scrapeops":{
+        "apy_key": os.getenv("SCRAPEOPS_API_KEY")
     }
 }

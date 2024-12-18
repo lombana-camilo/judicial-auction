@@ -81,8 +81,7 @@ TWISTED_REACTOR = "twisted.internet.asyncioreactor.AsyncioSelectorReactor"
 FEED_EXPORT_ENCODING = "utf-8"
 
 # Scrapyd settings - scrapeops 
-SCRAPEOPS_API_KEY = 'ee771373-d8f8-4605-a37e-3e175d169b37'
-SCRAPEOPS_ENABLED = True
+SCRAPEOPS_API_KEY = envs["scrapeops"]["apy_key"] if envs["environment"] == "production" else  ""
 
 
 EXTENSIONS = {
