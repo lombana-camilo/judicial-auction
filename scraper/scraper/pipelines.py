@@ -34,7 +34,7 @@ class SaveCourtsStatesPipeline(FilesPipeline):
             raise ValueError("Item passed to file_path is None.")
 
         folder_path = self._file_handler.create_folder_path(
-            court_id=item['id_court'],
+            court_name=item['court_name'],
             title=item['publication_title'],
             date=item['fecha_publicacion']
         )
@@ -68,7 +68,7 @@ class SaveCourtsStatesPipeline(FilesPipeline):
             # return item
 
         folder_path = self._file_handler.create_folder_path(
-            court_id=item['id_court'],
+            court_name=item['court_name'],
             title=item['publication_title'],
             date=item['fecha_publicacion']
         )
