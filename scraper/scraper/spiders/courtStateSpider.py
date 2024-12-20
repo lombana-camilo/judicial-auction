@@ -35,7 +35,7 @@ class CourtStateSpider(scrapy.Spider):
 
     def start_requests(self):
         try:
-            self.logger.info("Fetching active municipalities and courts")
+            self.logger.info("Fetching active courts")
             active_courts = self.db_handler.fetch_active_courts()
 
             if not active_courts:
@@ -43,12 +43,15 @@ class CourtStateSpider(scrapy.Spider):
                 return
 
             self.logger.info(f"Total courts: {len(active_courts)}")
-            for _, court in active_courts:
+            for court in active_courts:
                 url = URLBuilder.construct_url(court.id_court, Category.DESPACHO)
                 yield scrapy.Request(
                     url=url,
                     callback=self.parse,
-                    meta={'id_court': court.id_court}
+                    meta={
+                        'id_court': court.id_court,
+                        'court_name': court.name
+                    }
                 )
         except Exception as e:
             self.logger.error(f"Error during start_requests: {str(e)}")
@@ -57,6 +60,7 @@ class CourtStateSpider(scrapy.Spider):
 
     def parse(self, response, **kwargs):
         id_court = response.meta['id_court']
+        court_name = response.meta['court_name']
 
         # Extract publication elements
         publications = response.css("ul.list-group .list-group-item")
@@ -96,6 +100,7 @@ class CourtStateSpider(scrapy.Spider):
 
                 publications_data.append(CourtStateItem({
                     "id_court": id_court,
+                    "court_name": court_name,
                     "publication_title": publication_title,
                     "fecha_publicacion": fecha_publicacion,
                     "publication_url": publication_url,

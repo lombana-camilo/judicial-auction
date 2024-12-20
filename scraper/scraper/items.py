@@ -13,6 +13,7 @@ class CourtDataItem(scrapy.Item):
 
 class CourtStateItem(scrapy.Item):
     id_court= scrapy.Field()
+    court_name= scrapy.Field()
     publication_title= scrapy.Field()
     fecha_publicacion= scrapy.Field()
     publication_url= scrapy.Field()

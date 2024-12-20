@@ -9,11 +9,11 @@ class MyFileHandler:
         self._domain = domain or envs['filebrowser']['filebrowser_domain']
         self._main_folder_name = "court_movements"
 
-    def create_folder_path(self, court_id: str, title: str, date: str) -> str:
+    def create_folder_path(self, court_name: str, title: str, date: str) -> str:
         """Generate the folder path for a given court document."""
         sanitized_title = self.sanitize_string(title)
         sanitized_date = date.replace("-", "")
-        folder_path = os.path.join(self._main_folder_name, f"{court_id}/{sanitized_title}_{sanitized_date}")
+        folder_path = os.path.join(self._main_folder_name, f"{court_name}/{sanitized_title}_{sanitized_date}")
         full_path = os.path.join(self._base_path, folder_path)
         os.makedirs(full_path, exist_ok=True)
         return folder_path

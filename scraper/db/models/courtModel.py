@@ -13,3 +13,6 @@ class Court(Base):
         ForeignKey('rpa_judicial.municipalities.id_municipality', ondelete="CASCADE"),
         nullable=True
     )
+
+    def __str__(self) -> str:
+            return f"Court(id={self.id}, name='{self.name}', id_court={self.id_court}, id_municipality={self.id_municipality})"

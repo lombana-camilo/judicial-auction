@@ -1,3 +1,4 @@
+from typing import List
 from scrapy import Spider
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -29,10 +30,10 @@ class DatabaseHandler:
             self._session.bulk_save_objects(courts)
             self._session.commit()
 
-    def fetch_active_courts(self):
+    def fetch_active_courts(self) -> List[Court]:
         return (
-            self._session.query(Municipality.id_municipality, Court)
-            .join(Court, Court.id_municipality == Municipality.id_municipality)
+            self._session.query(Court)
+            .join(Municipality, Court.id_municipality == Municipality.id_municipality)
             .filter(Municipality.active.is_(True))
             .filter(Court.id_court.isnot(None))
             .all()
