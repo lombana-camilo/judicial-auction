@@ -21,12 +21,4 @@ COPY requirements.txt requirements.txt
 # Install Python dependencies
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy the Scrapy project
-COPY . .
-
-# Copy the entry script
-COPY docker_entry_point.sh /docker_entry_point.sh
-RUN chmod +x /docker_entry_point.sh
-
-# Use the custom entry script
-ENTRYPOINT ["/docker_entry_point.sh"]
+CMD ["tail", "-f", "/dev/null"]

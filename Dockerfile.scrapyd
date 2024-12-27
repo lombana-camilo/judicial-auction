@@ -10,7 +10,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 RUN pip install --no-cache-dir scrapyd
 
 # Copy Scrapyd configuration
-COPY scrapyd.conf /etc/scrapyd/scrapyd.conf
+COPY ./scraper/scrapyd.conf /etc/scrapyd/scrapyd.conf
 
 # Expose Scrapyd port
 EXPOSE 6800
