@@ -29,3 +29,4 @@ logs/
 scraper/build/
 *eggs/
 pyrightconfig.json
+scrapydweb_settings_v10.py
