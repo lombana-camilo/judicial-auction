@@ -12,7 +12,8 @@ RUN apt-get update && apt-get install -y \
     wget \
     libgcc1 \
     netcat-openbsd \
-    iputils-ping
+    iputils-ping \
+    curl
 
 
 # Copy project requirements
@@ -21,4 +22,12 @@ COPY requirements.txt requirements.txt
 # Install Python dependencies
 RUN pip install --no-cache-dir -r requirements.txt
 
-CMD ["tail", "-f", "/dev/null"]
+# Copy scrapy project
+COPY ./scraper /app/scraper
+
+# Copy Scrapyd configuration
+COPY ./scraper/scrapyd.conf /etc/scrapyd/scrapyd.conf
+
+# Copy the startup script
+COPY ./scraper/docker_entry_point.sh /app/start_scrapyd.sh
+RUN chmod +x /app/start_scrapyd.sh
