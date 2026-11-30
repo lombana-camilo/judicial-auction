@@ -25,6 +25,23 @@ python -m db.init_db                 # creates schema rpa_judicial and its table
 scrapy list                          # the available spiders
 ```
 
+## Run with Docker
+
+The scraper also runs as a container next to the database; no local Python needed.
+
+```bash
+docker compose --profile scraper build                          # build the image
+docker compose run --rm scraper python -m db.init_db           # create the tables
+docker compose run --rm scraper scrapy crawl fetchDepartmentsSpider
+```
+
+The image (`Dockerfile`) is multi-stage: dependencies are installed in a build stage and only the
+virtualenv and `scraper/` are copied into a slim runtime image, which runs as a non-root user.
+`.dockerignore` keeps `.env`, `.git` and local files out of the build.
+
+> Seen on an Apple M4 with Docker Engine 27.4: `cryptography` 47+ crashes with "Illegal
+> instruction" inside Linux containers (a Docker VM issue, not a project one). Update Docker Desktop.
+
 ## Spiders
 
 Run from `scraper/`, in this order:
