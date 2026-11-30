@@ -4,8 +4,8 @@
 
 Scrapy project that reads the Rama Judicial portal
 (https://publicacionesprocesales.ramajudicial.gov.co) into Postgres.
-The base collects the portal's catalogue: departments, municipalities and courts.
-Judicial auctions (remates) are built on top of it next.
+It collects the portal's catalogue (departments, municipalities, courts) and its judicial
+auction notices (remates).
 
 ## Requirements
 
@@ -54,6 +54,7 @@ Run from `scraper/`, in this order:
 | `fetchDepartmentsSpider` | `departments` | One request |
 | `fetchMunicipalitiesSpider` | `municipalities` | One request per department |
 | `fetchCourtsSpider` | `courts_all` | Only municipalities with `active = true`; `-a all=1` for every municipality |
+| `fetchRematesSpider` | `remates` | Auction notices of the last 7 days (`-a days=30` for more) in the active municipalities; `-a all=1` for the whole country |
 
 ```bash
 scrapy crawl fetchDepartmentsSpider
@@ -61,7 +62,12 @@ scrapy crawl fetchMunicipalitiesSpider
 # choose what to scrape, e.g. in psql:
 #   UPDATE rpa_judicial.municipalities SET active = true WHERE name ILIKE 'envigado';
 scrapy crawl fetchCourtsSpider
+scrapy crawl fetchRematesSpider -a days=30    # remates of the active municipalities
+scrapy crawl fetchRematesSpider -a all=1      # remates of the last week, whole country
 ```
+
+Each remate keeps the portal's article id (so re-runs update instead of duplicating), title,
+publication date, court code and name, municipality, department and the link to its detail page.
 
 Inspect the data:
 
@@ -118,7 +124,7 @@ scraper/
   config/envs.py        settings read from .env
   db/postgres.py        SQLAlchemy engine and session
   db/init_db.py         creates the schema and tables
-  db/models/            departments, municipalities, courts_all
+  db/models/            departments, municipalities, courts_all, remates
   helpers/              database access and portal URL builder
   scraper/spiders/      the spiders
   scraper/settings.py   Scrapy settings
