@@ -20,7 +20,7 @@ class CourtSpider(scrapy.Spider):
         yield scrapy.Request(URLBuilder.HOME_URL, callback=self.request_courts)
 
     def request_courts(self, response):
-        # Only municipalities marked active (UPDATE ... SET active = true), or all of them with -a all=1
+        # Only active municipalities (UPDATE ... SET active = true); -a all=1 scrapes every one
         only_active = getattr(self, "all", "0") != "1"
         municipalities = self._db_handler.fetch_municipalities(only_active=only_active)
         if not municipalities:

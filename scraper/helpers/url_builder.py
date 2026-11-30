@@ -8,7 +8,10 @@ class URLBuilder:
 
     HOME_URL = "https://publicacionesprocesales.ramajudicial.gov.co/"
 
-    _PORTLET_ID = "co_com_avanti_efectosProcesales_PublicacionesEfectosProcesalesPortletV2_INSTANCE_BIyXQFHVaYaq"
+    _PORTLET_ID = (
+        "co_com_avanti_efectosProcesales_PublicacionesEfectosProcesalesPortletV2"
+        "_INSTANCE_BIyXQFHVaYaq"
+    )
     _NAMESPACE = f"_{_PORTLET_ID}_"
     # Resource URL the portal's own filter script calls; the odd "cacheLevelPage?" is copied as-is.
     _FILTER_BASE_URL = (
