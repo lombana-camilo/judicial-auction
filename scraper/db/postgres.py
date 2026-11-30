@@ -1,22 +1,20 @@
-import os
-from pathlib import Path
 from sqlalchemy import create_engine
-from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.engine import URL
+from sqlalchemy.orm import declarative_base, sessionmaker
 from config.envs import envs
 
-# Determine the environment
-environment = os.getenv("ENVIRONMENT", "local")
+pg = envs["postgresql"]
+DATABASE_URL = URL.create(
+    "postgresql+psycopg2",
+    username=pg["user"],
+    password=pg["password"],
+    host=pg["host"],
+    port=pg["port"],
+    database=pg["name"],
+)
 
-# Config for database and SSH
-user = envs['postgresql']['user']
-password = envs['postgresql']['password']
-remote_host = envs['postgresql']['host']
-database_name = envs['postgresql']['name']
+SCHEMA = "rpa_judicial"
 
-DATABASE_URL = f"postgresql://{user}:{password}@{remote_host}:{envs['postgresql']['port']}/{database_name}"
-
-# Set up SQLAlchemy engine and session
 engine = create_engine(DATABASE_URL)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()

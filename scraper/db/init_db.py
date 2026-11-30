@@ -1,0 +1,17 @@
+"""Create the schema and tables. Safe to run more than once."""
+from sqlalchemy import text
+from db.postgres import SCHEMA, Base, engine
+
+# Import the models so they register on Base.metadata
+from db.models import courtAllModel, departmentModel, municipalityModel  # noqa: F401
+
+
+def init_db():
+    with engine.begin() as conn:
+        conn.execute(text(f"CREATE SCHEMA IF NOT EXISTS {SCHEMA}"))
+    Base.metadata.create_all(engine)
+
+
+if __name__ == "__main__":
+    init_db()
+    print(f"Schema '{SCHEMA}' and tables are ready: {', '.join(Base.metadata.tables)}")
