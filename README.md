@@ -81,6 +81,7 @@ pre-commit install                   # runs the checks below on every commit
 | `ruff check .` | Lint: errors, unused code, import order, naming, likely bugs, security |
 | `ruff check . --fix` | Lint and apply the safe fixes |
 | `ruff format .` | Format the code |
+| `mypy` | Type check (`scraper/` and `tests/`) |
 | `pre-commit run --all-files` | Every hook on the whole repo |
 
 Rules live in `pyproject.toml`; hooks in `.pre-commit-config.yaml`.
@@ -101,7 +102,7 @@ RUN_DB_TESTS=1 POSTGRES_DB=judicial_auction_test pytest
 | Job | Checks |
 |---|---|
 | Lint and format | Every pre-commit hook: Ruff lint and format, whitespace, YAML/TOML, private keys |
-| Tests | `pytest`, with the database tests against a Postgres service container |
+| Type check and tests | `mypy`, then `pytest` with the database tests against a Postgres service container |
 | Security scans | gitleaks over the whole history, pip-audit on `requirements.txt` |
 | Docker image | Builds the image, checks it starts as a non-root user, scans it with Trivy |
 | Publish image | After a merge to `main`: pushes `ghcr.io/lombana-camilo/judicial-auction` (`latest` and the commit SHA) |
