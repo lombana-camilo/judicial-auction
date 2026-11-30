@@ -1,4 +1,5 @@
 import scrapy
+
 from db.postgres import get_db
 from helpers.database_handler import DatabaseHandler
 from helpers.url_builder import URLBuilder
@@ -24,7 +25,9 @@ class DepartmentSpider(scrapy.Spider):
             department_id = option.attrib.get("value")
             name = option.css("::text").get("").strip()
             if department_id:
-                self._db_handler.insert_department(department_id, name, option.attrib.get("data-id"))
+                self._db_handler.insert_department(
+                    department_id, name, option.attrib.get("data-id")
+                )
         self.logger.info(f"Saved {len(options)} departments.")
 
     def closed(self, reason):

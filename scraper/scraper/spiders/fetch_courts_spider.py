@@ -1,6 +1,7 @@
 import json
 
 import scrapy
+
 from db.postgres import get_db
 from enums.categories import Category
 from helpers.database_handler import DatabaseHandler
@@ -19,11 +20,13 @@ class CourtSpider(scrapy.Spider):
         yield scrapy.Request(URLBuilder.HOME_URL, callback=self.request_courts)
 
     def request_courts(self, response):
-        # Only municipalities marked active (UPDATE ... SET active = true), or all of them with -a all=1
+        # Only active municipalities (UPDATE ... SET active = true); -a all=1 scrapes every one
         only_active = getattr(self, "all", "0") != "1"
         municipalities = self._db_handler.fetch_municipalities(only_active=only_active)
         if not municipalities:
-            self.logger.warning("No municipalities to scrape. Mark some as active, or pass -a all=1.")
+            self.logger.warning(
+                "No municipalities to scrape. Mark some as active, or pass -a all=1."
+            )
             return
 
         for municipality in municipalities:

@@ -1,4 +1,5 @@
 from sqlalchemy import Column, String
+
 from db.postgres import SCHEMA, Base
 
 

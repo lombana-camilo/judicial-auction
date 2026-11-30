@@ -1,8 +1,9 @@
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
-from db.models.courtAllModel import CourtAll
-from db.models.departmentModel import Department
-from db.models.municipalityModel import Municipality
+
+from db.models.court_all_model import CourtAll
+from db.models.department_model import Department
+from db.models.municipality_model import Municipality
 
 
 class DatabaseHandler:
@@ -19,7 +20,9 @@ class DatabaseHandler:
             raise
 
     def insert_department(self, department_id, department_name, portal_id):
-        self._merge(Department(id_department=department_id, name=department_name, portal_id=portal_id))
+        self._merge(
+            Department(id_department=department_id, name=department_name, portal_id=portal_id)
+        )
 
     def fetch_departments(self):
         return self._session.query(Department).all()
