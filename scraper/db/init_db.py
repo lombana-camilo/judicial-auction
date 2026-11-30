@@ -7,6 +7,7 @@ from db.models import (  # noqa: F401
     court_all_model,
     department_model,
     municipality_model,
+    remate_document_model,
     remate_model,
 )
 from db.postgres import SCHEMA, Base, engine

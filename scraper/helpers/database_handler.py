@@ -1,9 +1,13 @@
+from datetime import date
+
+from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from db.models.court_all_model import CourtAll
 from db.models.department_model import Department
 from db.models.municipality_model import Municipality
+from db.models.remate_document_model import RemateDocument
 from db.models.remate_model import Remate
 
 
@@ -49,6 +53,20 @@ class DatabaseHandler:
     def save_remate(self, remate: Remate) -> None:
         """Insert or update one remate; re-running the spider over the same dates is safe."""
         self._merge(remate)
+
+    def fetch_remates_without_documents(self, published_since: date) -> list[Remate]:
+        """Remates published since a date that have no stored document yet."""
+        has_documents = select(RemateDocument.remate_article_id).distinct()
+        return (
+            self._session.query(Remate)
+            .filter(Remate.publication_date >= published_since)
+            .filter(Remate.article_id.not_in(has_documents))
+            .order_by(Remate.publication_date.desc())
+            .all()
+        )
+
+    def save_remate_document(self, document: RemateDocument) -> None:
+        self._merge(document)
 
     def close(self):
         self._session.close()

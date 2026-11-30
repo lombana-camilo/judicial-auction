@@ -27,6 +27,32 @@ python -m db.init_db                 # creates schema rpa_judicial and its table
 scrapy list                          # the available spiders
 ```
 
+## Documents and encryption at rest
+
+A remate's documents (usually the *aviso* or *acta de remate* PDF) name the debtor, the
+creditors and the property, so they are personal data. `fetchRemateDocumentsSpider` stores
+each file and its extracted text **only encrypted**, with
+[Fernet](https://cryptography.io/en/latest/fernet/) (AES-128-CBC + HMAC-SHA256): a modified
+ciphertext or the wrong key fails to decrypt instead of returning garbage. Only metadata
+without personal data stays readable: file name, type, size, SHA-256 of the original, text
+length.
+
+```bash
+cd scraper
+python -m helpers.encryption                       # prints a new key; put it in .env:
+                                                   #   DOCUMENTS_ENCRYPTION_KEYS=<key>
+scrapy crawl fetchRemateDocumentsSpider -a days=30
+python -m db.read_document --list                  # stored documents (no decryption)
+python -m db.read_document <file_uuid>             # decrypt and print the text
+python -m db.read_document <file_uuid> --out a.pdf # decrypt the original; checks its SHA-256
+```
+
+- The key lives only in the environment (`.env`, git-ignored), never in the code, the image
+  or the database. Without it the stored documents cannot be read, so back it up.
+- **Key rotation:** set `DOCUMENTS_ENCRYPTION_KEYS=<new>,<old>` (the first key encrypts, all
+  decrypt), re-encrypt with `DocumentCipher.rotate()`, then remove the old key.
+- PDFs without a text layer (scans) are stored with `text_chars = 0`; they would need OCR.
+
 ## Run with Docker
 
 The scraper also runs as a container next to the database; no local Python needed.
@@ -55,6 +81,7 @@ Run from `scraper/`, in this order:
 | `fetchMunicipalitiesSpider` | `municipalities` | One request per department |
 | `fetchCourtsSpider` | `courts_all` | Only municipalities with `active = true`; `-a all=1` for every municipality |
 | `fetchRematesSpider` | `remates` | Auction notices of the last 7 days (`-a days=30` for more) in the active municipalities; `-a all=1` for the whole country |
+| `fetchRemateDocumentsSpider` | `remate_documents` | Downloads the documents of remates from the last 7 days (`-a days=30` for more) that have none yet, **encrypted at rest** |
 
 ```bash
 scrapy crawl fetchDepartmentsSpider
@@ -124,8 +151,8 @@ scraper/
   config/envs.py        settings read from .env
   db/postgres.py        SQLAlchemy engine and session
   db/init_db.py         creates the schema and tables
-  db/models/            departments, municipalities, courts_all, remates
-  helpers/              database access and portal URL builder
+  db/models/            departments, municipalities, courts_all, remates, remate_documents
+  helpers/              database access, portal URLs, encryption, PDF text
   scraper/spiders/      the spiders
   scraper/settings.py   Scrapy settings
 ```

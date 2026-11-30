@@ -25,6 +25,8 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-scraper}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-scraper}
       POSTGRES_DB: ${POSTGRES_DB:-judicial_auction}
+      # Fernet key(s) for documents at rest; the documents spider refuses to start without them
+      DOCUMENTS_ENCRYPTION_KEYS: ${DOCUMENTS_ENCRYPTION_KEYS:-}
     depends_on:
       postgres:
         condition: service_healthy
