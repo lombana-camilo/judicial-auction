@@ -1,6 +1,7 @@
 import json
 
 import scrapy
+
 from db.postgres import get_db
 from enums.categories import Category
 from helpers.database_handler import DatabaseHandler
@@ -25,7 +26,9 @@ class MunicipalitySpider(scrapy.Spider):
             return
 
         for department in departments:
-            url = URLBuilder.filter_url(Category.DEPARTAMENTO, department.id_department, department.portal_id)
+            url = URLBuilder.filter_url(
+                Category.DEPARTAMENTO, department.id_department, department.portal_id
+            )
             yield scrapy.Request(
                 url,
                 callback=self.parse_municipalities,
@@ -42,7 +45,9 @@ class MunicipalitySpider(scrapy.Spider):
             # The list also contains the department itself ("05000"); skip it.
             if municipality["id"].endswith("000"):
                 continue
-            self._db_handler.insert_municipality(municipality["id"], municipality["nombre"].strip(), department_id)
+            self._db_handler.insert_municipality(
+                municipality["id"], municipality["nombre"].strip(), department_id
+            )
 
     def closed(self, reason):
         self._db_handler.close()

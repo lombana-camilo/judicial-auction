@@ -1,6 +1,7 @@
 import json
 
 import scrapy
+
 from db.postgres import get_db
 from enums.categories import Category
 from helpers.database_handler import DatabaseHandler
@@ -23,7 +24,9 @@ class CourtSpider(scrapy.Spider):
         only_active = getattr(self, "all", "0") != "1"
         municipalities = self._db_handler.fetch_municipalities(only_active=only_active)
         if not municipalities:
-            self.logger.warning("No municipalities to scrape. Mark some as active, or pass -a all=1.")
+            self.logger.warning(
+                "No municipalities to scrape. Mark some as active, or pass -a all=1."
+            )
             return
 
         for municipality in municipalities:
