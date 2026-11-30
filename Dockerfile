@@ -19,6 +19,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PATH="/opt/venv/bin:$PATH"
 
+# Apply Debian security fixes released after the base image was built, then drop the apt lists
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
+
 RUN groupadd --system scraper && useradd --system --gid scraper --no-create-home scraper
 
 COPY --from=builder /opt/venv /opt/venv
