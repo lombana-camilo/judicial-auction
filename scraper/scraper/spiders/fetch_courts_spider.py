@@ -1,50 +1,50 @@
+import json
+
 import scrapy
 from db.postgres import get_db
 from enums.categories import Category
 from helpers.database_handler import DatabaseHandler
 from helpers.url_builder import URLBuilder
 
-class CourtSpider(scrapy.Spider):
-    name = 'fetchCourtsSpider'
 
-    custom_settings = {
-        "LOG_FILE": "logs/courtSpider.log",
-        "LOG_LEVEL": "INFO",
-    }
+class CourtSpider(scrapy.Spider):
+    name = "fetchCourtsSpider"
 
     def __init__(self, *args, **kwargs):
-        super(CourtSpider, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self._db_handler = DatabaseHandler(next(get_db()))
 
-    def start_requests(self):
-        # Fetch all municipalities from the database
-        municipalities = self._db_handler.fetch_municipalities()
-        
+    async def start(self):
+        # The filter endpoint only answers with the session cookie the home page sets.
+        yield scrapy.Request(URLBuilder.HOME_URL, callback=self.request_courts)
+
+    def request_courts(self, response):
+        # Only municipalities marked active (UPDATE ... SET active = true), or all of them with -a all=1
+        only_active = getattr(self, "all", "0") != "1"
+        municipalities = self._db_handler.fetch_municipalities(only_active=only_active)
         if not municipalities:
-            self.logger.warning("No municipalities found in the database. Aborting.")
+            self.logger.warning("No municipalities to scrape. Mark some as active, or pass -a all=1.")
             return
 
         for municipality in municipalities:
-            url = URLBuilder.construct_url(municipality.id_municipality, Category.MUNI)
+            url = URLBuilder.filter_url(Category.MUNICIPIO, municipality.id_municipality)
             yield scrapy.Request(
-                url=url, 
-                callback=self.parse_courts, 
-                meta={'municipality_id': municipality.id_municipality}
+                url,
+                callback=self.parse_courts,
+                cb_kwargs={"municipality_id": municipality.id_municipality},
             )
 
-    def parse_courts(self, response):
-        municipality_id = response.meta['municipality_id']
-        court_options = response.css("select#despacho option")[1:]  # Skip 'Todos'
-
-        if not court_options:
-            self.logger.warning(f"No courts found for municipality {municipality_id}. Retrying...")
+    def parse_courts(self, response, municipality_id):
+        courts = [c for c in json.loads(response.text).get("despachos", []) if c["id"] != 0]
+        if not courts:
+            self.logger.warning(f"No courts found for municipality {municipality_id}.")
             return
 
-        for option in court_options:
-            court_id = option.attrib.get('value')
-            court_name = option.css("::text").get().strip()
-            if court_id:
-                self._db_handler.insert_court_all(court_id, court_name, municipality_id)
+        for court in courts:
+            # Names come as "052663103001 - JUZGADO 001 CIVIL DEL CIRCUITO DE ENVIGADO"
+            name = court["nombre"].split(" - ", 1)[-1].strip()
+            self._db_handler.insert_court_all(court["id"], name, municipality_id)
+        self.logger.info(f"Saved {len(courts)} courts for municipality {municipality_id}.")
 
     def closed(self, reason):
         self._db_handler.close()

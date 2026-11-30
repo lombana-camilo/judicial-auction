@@ -1,8 +1,7 @@
 from enum import Enum
 
-class Category(Enum):
-    """Enum to define categories for URL building."""
-    MUNI = "muni"
-    DESPACHO = "despacho"
-    DEPARTAMENTO = "depto"
 
+class Category(Enum):
+    """Filter types accepted by the portal's dropdown endpoint."""
+    DEPARTAMENTO = "departamento"
+    MUNICIPIO = "municipio"
