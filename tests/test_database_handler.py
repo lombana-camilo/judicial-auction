@@ -78,3 +78,41 @@ def test_saving_the_same_remate_twice_keeps_one_row(handler):
     rows = handler._session.query(Remate).filter_by(article_id="test-remate-1").all()
     assert len(rows) == 1
     assert rows[0].title == "REMATES 2026 (updated)"
+
+
+def test_documents_are_read_back_and_remates_with_documents_are_not_pending(handler):
+    from datetime import date
+
+    from cryptography.fernet import Fernet
+
+    from db.models.remate_document_model import RemateDocument
+    from db.models.remate_model import Remate
+    from helpers.encryption import DocumentCipher
+
+    cipher = DocumentCipher([Fernet.generate_key().decode()])
+    for article_id in ("doc-remate-1", "doc-remate-2"):
+        handler.save_remate(
+            Remate(
+                article_id=article_id,
+                title="AVISO REMATE",
+                publication_date=date.today(),
+                detail_url="https://example.test",
+            )
+        )
+    handler.save_remate_document(
+        RemateDocument(
+            file_uuid="doc-1",
+            remate_article_id="doc-remate-1",
+            name="aviso.pdf",
+            size_bytes=4,
+            sha256="0" * 64,
+            content_encrypted=cipher.encrypt(b"%PDF"),
+        )
+    )
+
+    stored = handler._session.get(RemateDocument, "doc-1")
+    assert stored is not None
+    assert cipher.decrypt(stored.content_encrypted) == b"%PDF"
+    pending = {r.article_id for r in handler.fetch_remates_without_documents(date.today())}
+    assert "doc-remate-2" in pending
+    assert "doc-remate-1" not in pending
