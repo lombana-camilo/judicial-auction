@@ -1,0 +1,4 @@
+# Findings reviewed and accepted. Each entry: why it is safe to ignore.
+# ScrapeOps API key hard-coded in an early commit (Nov 2024); the key was revoked and
+# ScrapeOps is no longer used (removed in e3678c8).
+34c508c020aea0813572edf58cd27b84f4bcca93:scraper/scraper/settings.py:generic-api-key:85
