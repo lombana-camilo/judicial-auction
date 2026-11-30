@@ -15,5 +15,19 @@ services:
       interval: 5s
       retries: 10
 
+  scraper:
+    build: .
+    image: judicial-auction-scraper
+    profiles: ["scraper"]   # not started by `docker compose up`; run it with `docker compose run`
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER:-scraper}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-scraper}
+      POSTGRES_DB: ${POSTGRES_DB:-judicial_auction}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
 volumes:
   pgdata:
