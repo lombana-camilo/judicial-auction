@@ -1,0 +1,19 @@
+# Only requirements.txt and scraper/ are needed in the image
+.git
+.github
+.venv
+myenv
+.env
+.env.*
+**/__pycache__
+**/*.py[cod]
+**/.scrapy
+logs
+output
+*.md
+Dockerfile
+.dockerignore
+docker-compose.yaml
+.pre-commit-config.yaml
+pyproject.toml
+requirements-dev.txt
