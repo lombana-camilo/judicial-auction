@@ -56,3 +56,25 @@ def test_court_codes_keep_their_leading_zeros(handler):
     court = handler._session.get(CourtAll, "097001310300")
     assert court is not None
     assert court.id_municipality == "97001"
+
+
+def test_saving_the_same_remate_twice_keeps_one_row(handler):
+    from datetime import date
+
+    from db.models.remate_model import Remate
+
+    def remate(title):
+        return Remate(
+            article_id="test-remate-1",
+            title=title,
+            publication_date=date(2026, 11, 27),
+            court_id="257544189001",
+            detail_url="https://example.test/remate",
+        )
+
+    handler.save_remate(remate("REMATES 2026"))
+    handler.save_remate(remate("REMATES 2026 (updated)"))
+
+    rows = handler._session.query(Remate).filter_by(article_id="test-remate-1").all()
+    assert len(rows) == 1
+    assert rows[0].title == "REMATES 2026 (updated)"

@@ -13,6 +13,7 @@ class FakeDatabaseHandler:
         self.departments = []
         self.municipalities = []
         self.courts = []
+        self.remates = []
 
     def insert_department(self, department_id, name, portal_id):
         self.departments.append((department_id, name, portal_id))
@@ -22,6 +23,9 @@ class FakeDatabaseHandler:
 
     def insert_court_all(self, court_id, name, municipality_id):
         self.courts.append((court_id, name, municipality_id))
+
+    def save_remate(self, remate):
+        self.remates.append(remate)
 
     def close(self):
         pass
