@@ -1,5 +1,7 @@
 # judicial-auction
 
+[![CI](https://github.com/lombana-camilo/judicial-auction/actions/workflows/ci.yml/badge.svg)](https://github.com/lombana-camilo/judicial-auction/actions/workflows/ci.yml)
+
 Scrapy project that reads the Rama Judicial portal
 (https://publicacionesprocesales.ramajudicial.gov.co) into Postgres.
 The base collects the portal's catalogue: departments, municipalities and courts.
@@ -82,6 +84,31 @@ pre-commit install                   # runs the checks below on every commit
 | `pre-commit run --all-files` | Every hook on the whole repo |
 
 Rules live in `pyproject.toml`; hooks in `.pre-commit-config.yaml`.
+
+### Tests
+
+```bash
+pytest                                            # parser and URL tests, offline
+# Database tests write rows: point them at a throwaway database
+docker exec judicial_auction_db createdb -U scraper judicial_auction_test
+RUN_DB_TESTS=1 POSTGRES_DB=judicial_auction_test pytest
+```
+
+## CI
+
+`.github/workflows/ci.yml` runs on every PR into `main` and on every push to `main`:
+
+| Job | Checks |
+|---|---|
+| Lint and format | Every pre-commit hook: Ruff lint and format, whitespace, YAML/TOML, private keys |
+| Tests | `pytest`, with the database tests against a Postgres service container |
+| Security scans | gitleaks over the whole history, pip-audit on `requirements.txt` |
+| Docker image | Builds the image, checks it starts as a non-root user, scans it with Trivy |
+| Publish image | After a merge to `main`: pushes `ghcr.io/lombana-camilo/judicial-auction` (`latest` and the commit SHA) |
+
+Actions are pinned to commit SHAs and run with read-only permissions. Dependabot opens weekly
+updates for Python packages, the base image and the actions. Reviewed gitleaks findings are
+listed in `.gitleaksignore` with the reason.
 
 ## Layout
 
