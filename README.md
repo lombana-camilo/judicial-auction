@@ -39,8 +39,9 @@ The image (`Dockerfile`) is multi-stage: dependencies are installed in a build s
 virtualenv and `scraper/` are copied into a slim runtime image, which runs as a non-root user.
 `.dockerignore` keeps `.env`, `.git` and local files out of the build.
 
-> Seen on an Apple M4 with Docker Engine 27.4: `cryptography` 47+ crashes with "Illegal
-> instruction" inside Linux containers (a Docker VM issue, not a project one). Update Docker Desktop.
+> Apple M4 with Docker Engine 27.4: `cryptography` 47+ crashes with "Illegal instruction" inside
+> Linux containers (a Docker VM issue, not a project one). Fixed by updating Docker Desktop
+> (verified on Engine 29.9.3).
 
 ## Spiders
 
