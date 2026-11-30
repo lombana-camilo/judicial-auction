@@ -32,6 +32,18 @@ known-first-party = ["config", "db", "enums", "helpers", "scraper"]
 [tool.ruff.format]
 quote-style = "double"
 
+[tool.mypy]
+python_version = "3.12"
+# Same import roots as the spiders: packages live under scraper/
+mypy_path = "scraper"
+explicit_package_bases = true
+files = ["scraper", "tests"]
+check_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+# Scrapy and parts of its stack ship without type information
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 # The spiders import their packages (config, db, helpers...) relative to scraper/
 pythonpath = ["scraper"]
