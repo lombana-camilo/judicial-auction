@@ -3,7 +3,12 @@
 from sqlalchemy import text
 
 # Import the models so they register on Base.metadata
-from db.models import court_all_model, department_model, municipality_model  # noqa: F401
+from db.models import (  # noqa: F401
+    court_all_model,
+    department_model,
+    municipality_model,
+    remate_model,
+)
 from db.postgres import SCHEMA, Base, engine
 
 

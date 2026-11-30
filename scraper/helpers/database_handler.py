@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from db.models.court_all_model import CourtAll
 from db.models.department_model import Department
 from db.models.municipality_model import Municipality
+from db.models.remate_model import Remate
 
 
 class DatabaseHandler:
@@ -44,6 +45,10 @@ class DatabaseHandler:
 
     def insert_court_all(self, court_id, court_name, municipality_id):
         self._merge(CourtAll(id_court=court_id, name=court_name, id_municipality=municipality_id))
+
+    def save_remate(self, remate: Remate) -> None:
+        """Insert or update one remate; re-running the spider over the same dates is safe."""
+        self._merge(remate)
 
     def close(self):
         self._session.close()
