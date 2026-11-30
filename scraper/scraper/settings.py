@@ -1,6 +1,3 @@
-from dotenv import load_dotenv
-from config.envs import envs
-
 BOT_NAME = "scraper"
 
 SPIDER_MODULES = ["scraper.spiders"]
@@ -12,9 +9,6 @@ NEWSPIDER_MODULE = "scraper.spiders"
 
 # Obey robots.txt rules
 ROBOTSTXT_OBEY = False
-
-# Load env vars
-load_dotenv()
 
 # Configure maximum concurrent requests performed by Scrapy (default: 16)
 #CONCURRENT_REQUESTS = 32
@@ -45,18 +39,9 @@ load_dotenv()
 #    "scraper.middlewares.ScraperSpiderMiddleware": 543,
 #}
 
-# Configure item pipelines
-# See https://docs.scrapy.org/en/latest/topics/item-pipeline.html
-ITEM_PIPELINES = {
-   "scraper.pipelines.SaveCourtsStatesPipeline": 400,
-}
-# files saving configuration
-FILES_STORE=envs['filebrowser']['file_storage_path']
-DOWNLOAD_TIMEOUT = 300
-
 # Enable and configure the AutoThrottle extension (disabled by default)
 # See https://docs.scrapy.org/en/latest/topics/autothrottle.html
-#AUTOTHROTTLE_ENABLED = True
+AUTOTHROTTLE_ENABLED = True
 # The initial download delay
 #AUTOTHROTTLE_START_DELAY = 5
 # The maximum download delay to be set in case of high latencies
@@ -79,23 +64,4 @@ DOWNLOAD_TIMEOUT = 300
 REQUEST_FINGERPRINTER_IMPLEMENTATION = "2.7"
 TWISTED_REACTOR = "twisted.internet.asyncioreactor.AsyncioSelectorReactor"
 FEED_EXPORT_ENCODING = "utf-8"
-
-# Scrapyd settings - scrapeops 
-SCRAPEOPS_API_KEY = envs["scrapeops"]["apy_key"] if envs["environment"] == "production" else  ""
-SCRAPEOPS_FAKE_BROWSER_HEADER_ENABLED= envs["scrapeops"]["random_headers_active"]
-SCRAPEOPS_NUM_RESULTS=envs["scrapeops"]["num_results"]
-
-
-
-EXTENSIONS = {
-    'scrapeops_scrapy.extension.ScrapeOpsMonitor': 500, 
-#    "scrapy.extensions.telnet.TelnetConsole": None,
-#    "scraper.middlewares.ScraperDownloaderMiddleware": 543,
-}
-
-DOWNLOADER_MIDDLEWARES = {
-    'scrapeops_scrapy.middleware.retry.RetryMiddleware': 550,
-    'scrapy.downloadermiddlewares.retry.RetryMiddleware': None,
-    'scraper.middlewares.ScrapeOpsFakeBrowserHeaderAgentMiddleware': 600
-}
 

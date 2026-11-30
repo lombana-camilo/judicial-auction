@@ -1,32 +1,19 @@
-# Ignore virtual environments
+# Virtual environments
+.venv/
 myenv/
 
-# Ignore compiled Python files
+# Python
 __pycache__/
 *.py[cod]
+*.egg-info/
 
-# Ignore logs and temporary files
-*.log
+# Local config and output
+.env
+logs/
+output/
+.scrapy/
 
-# Ignore OS-specific and editor-specific files
+# OS / editor
 .DS_Store
 .idea/
 .vscode/
-
-# Ignore Python egg files
-*.egg-info/
-.eggs/
-
-# Ignore Scrapy cache and output files
-.scrapy/
-output/
-
-*assets/
-filebrowser/data/
-filebrowser/filebrowser.db
-.env*
-logs/
-scraper/build/
-*eggs/
-pyrightconfig.json
-scrapydweb_settings_v10.py

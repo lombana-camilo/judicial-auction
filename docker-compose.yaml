@@ -1,53 +1,19 @@
-networks:
-  scrapynet:  # Define a custom network
-    driver: bridge
-
 services:
-  filebrowser:
-    image: filebrowser/filebrowser:latest
-    container_name: filebrowser
+  postgres:
+    image: postgres:16-alpine
+    container_name: judicial_auction_db
     ports:
-      - "82:80"
-    volumes:
-      - ./filebrowser/data:/srv    # Directory to store files
-      - ./filebrowser/filebrowser.db:/database/filebrowser.db # Filebrowser's database
-      - ./filebrowser/filebrowser.json:/.filebrowser.json 
+      - "${POSTGRES_PORT:-5434}:5432"
     environment:
-      - FB_AUTH_METHOD=basic
-    restart: unless-stopped
-    networks:
-      - scrapynet  # Attach to the custom network
-
-  scraper:
-    build:
-      context: ./scraper
-      dockerfile: Dockerfile
-    container_name: scrapy
+      POSTGRES_USER: ${POSTGRES_USER:-scraper}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-scraper}
+      POSTGRES_DB: ${POSTGRES_DB:-judicial_auction}
     volumes:
-      - ./filebrowser/data:/srv  # Mount the same directory as Filebrowser
-      - ./scraper:/app           # Mount the Scrapy project 
-      - ./logs:/app/logs         # Save spiders' execution logs
-    env_file:
-      - .env
-    depends_on:
-      - filebrowser
-      - scrapyd  # Ensure scrapyd is started first
-    networks:
-      - scrapynet  # Attach to the custom network
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-scraper} -d ${POSTGRES_DB:-judicial_auction}"]
+      interval: 5s
+      retries: 10
 
-  scrapyd:
-    build:
-      context: ./scraper
-      dockerfile: Dockerfile.scrapyd
-    container_name: scrapyd
-    ports:
-      - "6800:6800"
-    volumes:
-      - ./filebrowser/data:/srv
-      - ./scraper:/scraper
-      - ./logs:/app/logs
-    env_file:
-      - .env
-    restart: unless-stopped
-    networks:
-      - scrapynet
+volumes:
+  pgdata:

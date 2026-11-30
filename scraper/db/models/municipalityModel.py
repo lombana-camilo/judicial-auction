@@ -1,13 +1,12 @@
-from sqlalchemy import Column, ForeignKey, Integer, String, Boolean
-from db.postgres import Base
+from sqlalchemy import Boolean, Column, ForeignKey, String
+from db.postgres import SCHEMA, Base
+
 
 class Municipality(Base):
-    __tablename__ = 'municipalities'
-    __table_args__ = {'schema': 'rpa_judicial'}
+    __tablename__ = "municipalities"
+    __table_args__ = {"schema": SCHEMA}
 
-    id_municipality = Column(Integer, primary_key=True, index=True)
+    id_municipality = Column(String, primary_key=True)  # DANE code, e.g. "05266"
     name = Column(String, nullable=False)
     active = Column(Boolean, default=False)
-    department_id = Column(Integer, ForeignKey('rpa_judicial.departments.id_department'), nullable=True)
-
-
+    department_id = Column(String, ForeignKey(f"{SCHEMA}.departments.id_department"), nullable=True)
