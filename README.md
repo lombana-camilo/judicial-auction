@@ -49,6 +49,22 @@ Inspect the data:
 docker exec -it judicial_auction_db psql -U scraper -d judicial_auction
 ```
 
+## Development
+
+```bash
+pip install -r requirements-dev.txt
+pre-commit install                   # runs the checks below on every commit
+```
+
+| Command | What it does |
+|---|---|
+| `ruff check .` | Lint: errors, unused code, import order, naming, likely bugs, security |
+| `ruff check . --fix` | Lint and apply the safe fixes |
+| `ruff format .` | Format the code |
+| `pre-commit run --all-files` | Every hook on the whole repo |
+
+Rules live in `pyproject.toml`; hooks in `.pre-commit-config.yaml`.
+
 ## Layout
 
 ```
