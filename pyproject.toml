@@ -23,8 +23,16 @@ select = [
   "S",   # security (bandit)
 ]
 
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]  # assert is how pytest checks
+
 [tool.ruff.lint.isort]
 known-first-party = ["config", "db", "enums", "helpers", "scraper"]
 
 [tool.ruff.format]
 quote-style = "double"
+
+[tool.pytest.ini_options]
+# The spiders import their packages (config, db, helpers...) relative to scraper/
+pythonpath = ["scraper"]
+testpaths = ["tests"]
