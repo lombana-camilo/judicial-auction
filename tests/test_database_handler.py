@@ -80,7 +80,7 @@ def test_saving_the_same_remate_twice_keeps_one_row(handler):
     assert rows[0].title == "REMATES 2026 (updated)"
 
 
-def test_documents_are_read_back_and_remates_with_documents_are_not_pending(handler):
+def test_documents_are_read_back_and_stored_file_ids_are_known(handler):
     from datetime import date
 
     from cryptography.fernet import Fernet
@@ -113,6 +113,7 @@ def test_documents_are_read_back_and_remates_with_documents_are_not_pending(hand
     stored = handler._session.get(RemateDocument, "doc-1")
     assert stored is not None
     assert cipher.decrypt(stored.content_encrypted) == b"%PDF"
-    pending = {r.article_id for r in handler.fetch_remates_without_documents(date.today())}
-    assert "doc-remate-2" in pending
-    assert "doc-remate-1" not in pending
+    published = {r.article_id for r in handler.fetch_remates_published_since(date.today())}
+    assert {"doc-remate-1", "doc-remate-2"} <= published
+    stored = handler.stored_document_uuids(["doc-remate-1", "doc-remate-2"])
+    assert stored == {"doc-1"}

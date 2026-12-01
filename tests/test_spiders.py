@@ -55,3 +55,20 @@ def test_an_empty_response_writes_nothing(fake_db):
     spider.parse_courts(empty, municipality_id="05266")
 
     assert fake_db.courts == []
+
+
+def test_an_html_page_instead_of_json_is_logged_and_writes_nothing(fake_db, caplog):
+    from scrapy.http import TextResponse
+
+    spider = make(CourtSpider, fake_db)
+    page = TextResponse(
+        url="https://example.test/filter",
+        body=b"<html><body>Sesion expirada</body></html>",
+        headers={b"Content-Type": b"text/html"},
+        encoding="utf-8",
+    )
+
+    spider.parse_courts(page, municipality_id="05266")
+
+    assert fake_db.courts == []
+    assert "Expected JSON" in caplog.text

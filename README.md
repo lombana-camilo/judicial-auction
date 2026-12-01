@@ -27,6 +27,17 @@ python -m db.init_db                 # creates schema rpa_judicial and its table
 scrapy list                          # the available spiders
 ```
 
+## Crawling politely
+
+The portal is a public government service, so the scraper:
+
+- obeys `robots.txt` and sends a User-Agent with this repository's URL;
+- makes at most 4 parallel requests to the portal, with a 0.5 s base delay, and AutoThrottle
+  slows it further when the portal responds slowly;
+- works out date windows in Bogotá time (`America/Bogota`), the portal's own time zone;
+- skips web pages served instead of a document (an expired session, an error page), and
+  pages of a PDF that cannot be read, logging each one, so a run never stores the wrong file.
+
 ## Documents and encryption at rest
 
 A remate's documents (usually the *aviso* or *acta de remate* PDF) name the debtor, the
@@ -81,7 +92,7 @@ Run from `scraper/`, in this order:
 | `fetchMunicipalitiesSpider` | `municipalities` | One request per department |
 | `fetchCourtsSpider` | `courts_all` | Only municipalities with `active = true`; `-a all=1` for every municipality |
 | `fetchRematesSpider` | `remates` | Auction notices of the last 7 days (`-a days=30` for more) in the active municipalities; `-a all=1` for the whole country |
-| `fetchRemateDocumentsSpider` | `remate_documents` | Downloads the documents of remates from the last 7 days (`-a days=30` for more) that have none yet, **encrypted at rest** |
+| `fetchRemateDocumentsSpider` | `remate_documents` | Revisits remates from the last 7 days (`-a days=30` for more) and downloads the documents not stored yet, **encrypted at rest** |
 
 ```bash
 scrapy crawl fetchDepartmentsSpider
@@ -156,3 +167,7 @@ scraper/
   scraper/spiders/      the spiders
   scraper/settings.py   Scrapy settings
 ```
+
+## License
+
+The code is MIT licensed (see `LICENSE`). Scraped data belongs to its publishers.

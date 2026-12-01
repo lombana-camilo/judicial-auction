@@ -1,6 +1,6 @@
 import scrapy
 
-from db.postgres import get_db
+from db.postgres import SessionLocal
 from helpers.database_handler import DatabaseHandler
 from helpers.url_builder import URLBuilder
 
@@ -10,7 +10,7 @@ class DepartmentSpider(scrapy.Spider):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self._db_handler = DatabaseHandler(next(get_db()))
+        self._db_handler = DatabaseHandler(SessionLocal())
 
     async def start(self):
         yield scrapy.Request(URLBuilder.HOME_URL, callback=self.parse_departments)

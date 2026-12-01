@@ -73,3 +73,33 @@ def test_the_spider_refuses_to_start_without_a_key(monkeypatch):
 
     with pytest.raises(MissingEncryptionKeyError):
         RemateDocumentsSpider()
+
+
+def test_a_web_page_served_instead_of_the_file_is_not_stored(encryption_key, fake_db):
+    spider = make_spider(fake_db)
+    error_page = b"<!DOCTYPE html><html><body>Sesion expirada</body></html>"
+
+    spider.save_document(file_response(error_page, b"text/html;charset=UTF-8"), "1", "u", "a.pdf")
+
+    assert fake_db.documents == []
+    assert spider.rejected == 1
+
+
+def test_a_web_page_is_detected_even_with_a_misleading_content_type(encryption_key, fake_db):
+    spider = make_spider(fake_db)
+
+    spider.save_document(file_response(b"  <html><body>Error</body></html>"), "1", "u", "a.pdf")
+
+    assert fake_db.documents == []
+
+
+def test_files_already_stored_are_not_downloaded_again(encryption_key, fake_db, html_response):
+    spider = make_spider(fake_db)
+    spider.stored = {"d0a34f7c-5006-ffc5-644b-8c26e1f86307"}
+
+    requests = list(
+        spider.parse_detail(html_response("remate_detail.html"), article_id="283679150")
+    )
+
+    assert requests == []
+    assert spider.already_stored == 1

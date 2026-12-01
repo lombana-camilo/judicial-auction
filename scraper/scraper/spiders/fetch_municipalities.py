@@ -1,10 +1,9 @@
-import json
-
 import scrapy
 
-from db.postgres import get_db
+from db.postgres import SessionLocal
 from enums.categories import Category
 from helpers.database_handler import DatabaseHandler
+from helpers.portal_json import parse_filter_json
 from helpers.url_builder import URLBuilder
 
 
@@ -13,7 +12,7 @@ class MunicipalitySpider(scrapy.Spider):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self._db_handler = DatabaseHandler(next(get_db()))
+        self._db_handler = DatabaseHandler(SessionLocal())
 
     async def start(self):
         # The filter endpoint only answers with the session cookie the home page sets.
@@ -36,7 +35,8 @@ class MunicipalitySpider(scrapy.Spider):
             )
 
     def parse_municipalities(self, response, department_id):
-        municipalities = [m for m in json.loads(response.text).get("filtros", []) if m["id"] != 0]
+        data = parse_filter_json(response, self.logger)
+        municipalities = [m for m in data.get("filtros", []) if m.get("id") not in (0, None)]
         if not municipalities:
             self.logger.warning(f"No municipalities found for department {department_id}.")
             return

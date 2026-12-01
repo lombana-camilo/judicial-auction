@@ -54,16 +54,22 @@ class DatabaseHandler:
         """Insert or update one remate; re-running the spider over the same dates is safe."""
         self._merge(remate)
 
-    def fetch_remates_without_documents(self, published_since: date) -> list[Remate]:
-        """Remates published since a date that have no stored document yet."""
-        has_documents = select(RemateDocument.remate_article_id).distinct()
+    def fetch_remates_published_since(self, published_since: date) -> list[Remate]:
         return (
             self._session.query(Remate)
             .filter(Remate.publication_date >= published_since)
-            .filter(Remate.article_id.not_in(has_documents))
             .order_by(Remate.publication_date.desc())
             .all()
         )
+
+    def stored_document_uuids(self, remate_article_ids: list[str]) -> set[str]:
+        """Portal file ids already stored for these remates (one query, no decryption)."""
+        rows = self._session.execute(
+            select(RemateDocument.file_uuid).where(
+                RemateDocument.remate_article_id.in_(remate_article_ids)
+            )
+        )
+        return set(rows.scalars())
 
     def save_remate_document(self, document: RemateDocument) -> None:
         self._merge(document)
