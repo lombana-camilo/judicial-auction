@@ -6,7 +6,7 @@ import scrapy
 from scrapy.http import Response
 
 from db.models.remate_document_model import RemateDocument
-from db.postgres import get_db
+from db.postgres import SessionLocal
 from helpers.clock import portal_today
 from helpers.database_handler import DatabaseHandler
 from helpers.encryption import DocumentCipher
@@ -35,7 +35,7 @@ class RemateDocumentsSpider(scrapy.Spider):
         super().__init__(*args, **kwargs)
         # Fail at start-up, not after downloading, when the key is missing
         self._cipher = DocumentCipher.from_env()
-        self._db_handler = DatabaseHandler(next(get_db()))
+        self._db_handler = DatabaseHandler(SessionLocal())
         self.published_since = portal_today() - timedelta(days=int(days))
         self.saved = 0
         self.without_text = 0
