@@ -1,5 +1,5 @@
 import hashlib
-from datetime import date, timedelta
+from datetime import timedelta
 from urllib.parse import parse_qs, urlsplit
 
 import scrapy
@@ -7,6 +7,7 @@ from scrapy.http import Response
 
 from db.models.remate_document_model import RemateDocument
 from db.postgres import get_db
+from helpers.clock import portal_today
 from helpers.database_handler import DatabaseHandler
 from helpers.encryption import DocumentCipher
 from helpers.pdf_text import extract_text
@@ -35,7 +36,7 @@ class RemateDocumentsSpider(scrapy.Spider):
         # Fail at start-up, not after downloading, when the key is missing
         self._cipher = DocumentCipher.from_env()
         self._db_handler = DatabaseHandler(next(get_db()))
-        self.published_since = date.today() - timedelta(days=int(days))
+        self.published_since = portal_today() - timedelta(days=int(days))
         self.saved = 0
         self.without_text = 0
 

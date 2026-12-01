@@ -8,6 +8,7 @@ from scrapy.http import Response
 from db.models.remate_model import Remate
 from db.postgres import get_db
 from enums.publication_types import PublicationType
+from helpers.clock import portal_today
 from helpers.database_handler import DatabaseHandler
 from helpers.url_builder import URLBuilder
 
@@ -30,7 +31,7 @@ class RematesSpider(scrapy.Spider):
         super().__init__(*args, **kwargs)
         self._db_handler = DatabaseHandler(next(get_db()))
         # The portal's end date is exclusive: tomorrow includes today's notices
-        self.date_to = date.today() + timedelta(days=1)
+        self.date_to = portal_today() + timedelta(days=1)
         self.date_from = self.date_to - timedelta(days=int(days))
         self.saved = 0
 

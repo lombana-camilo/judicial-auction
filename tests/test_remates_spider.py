@@ -1,9 +1,10 @@
 """The remates spider against a trimmed copy of a real listing page (tests/fixtures)."""
 
-from datetime import date
+from datetime import date, timedelta
 from urllib.parse import parse_qs, urlsplit
 
 from enums.publication_types import PublicationType
+from helpers.clock import portal_today
 from helpers.url_builder import URLBuilder
 from scraper.spiders.fetch_remates_spider import RematesSpider
 
@@ -66,7 +67,7 @@ def test_date_window_ends_tomorrow_because_the_portal_end_date_is_exclusive(fake
     spider = make_spider(fake_db, days="7")
 
     assert (spider.date_to - spider.date_from).days == 7
-    assert spider.date_to > date.today()
+    assert spider.date_to == portal_today() + timedelta(days=1)
 
 
 def test_listing_url_filters_by_type_dates_municipality_and_page():
