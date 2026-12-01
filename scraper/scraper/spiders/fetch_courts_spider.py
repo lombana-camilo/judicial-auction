@@ -1,10 +1,9 @@
-import json
-
 import scrapy
 
-from db.postgres import get_db
+from db.postgres import SessionLocal
 from enums.categories import Category
 from helpers.database_handler import DatabaseHandler
+from helpers.portal_json import parse_filter_json
 from helpers.url_builder import URLBuilder
 
 
@@ -13,7 +12,7 @@ class CourtSpider(scrapy.Spider):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self._db_handler = DatabaseHandler(next(get_db()))
+        self._db_handler = DatabaseHandler(SessionLocal())
 
     async def start(self):
         # The filter endpoint only answers with the session cookie the home page sets.
@@ -38,7 +37,8 @@ class CourtSpider(scrapy.Spider):
             )
 
     def parse_courts(self, response, municipality_id):
-        courts = [c for c in json.loads(response.text).get("despachos", []) if c["id"] != 0]
+        data = parse_filter_json(response, self.logger)
+        courts = [c for c in data.get("despachos", []) if c.get("id") not in (0, None)]
         if not courts:
             self.logger.warning(f"No courts found for municipality {municipality_id}.")
             return
