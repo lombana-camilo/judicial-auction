@@ -19,7 +19,7 @@ MAX_DOCUMENT_BYTES = 50 * 1024 * 1024
 class RemateDocumentsSpider(scrapy.Spider):
     """Downloads the documents of stored remates and keeps them encrypted at rest.
 
-    Only remates published in the last N days without a stored document are visited.
+    Remates published in the last N days are visited; only documents not stored yet are downloaded.
 
     Usage:
       scrapy crawl fetchRemateDocumentsSpider            # remates of the last 7 days
@@ -40,14 +40,23 @@ class RemateDocumentsSpider(scrapy.Spider):
         self.saved = 0
         self.without_text = 0
         self.rejected = 0
+        self.already_stored = 0
+        self.stored: set[str] = set()
 
     async def start(self):
         # Detail pages and files are served with the session cookie the home page sets.
         yield scrapy.Request(URLBuilder.HOME_URL, callback=self.request_detail_pages)
 
     def request_detail_pages(self, response: Response):
-        remates = self._db_handler.fetch_remates_without_documents(self.published_since)
-        self.logger.info(f"{len(remates)} remates since {self.published_since} without documents.")
+        # Every remate in the window is revisited (one light request each): a remate may have
+        # gained a document since the last run, or a previous download may have failed.
+        # Only files that are not stored yet are downloaded.
+        remates = self._db_handler.fetch_remates_published_since(self.published_since)
+        self.stored = self._db_handler.stored_document_uuids([r.article_id for r in remates])
+        self.logger.info(
+            f"{len(remates)} remates since {self.published_since}; "
+            f"{len(self.stored)} of their documents already stored."
+        )
         for remate in remates:
             yield scrapy.Request(
                 remate.detail_url,
@@ -64,6 +73,9 @@ class RemateDocumentsSpider(scrapy.Spider):
             href = link.attrib.get("href")
             file_uuid = parse_qs(urlsplit(href or "").query).get("uuid", [None])[0]
             if not href or not file_uuid:
+                continue
+            if file_uuid in self.stored:
+                self.already_stored += 1
                 continue
             yield scrapy.Request(
                 response.urljoin(href),
@@ -114,6 +126,6 @@ class RemateDocumentsSpider(scrapy.Spider):
     def closed(self, reason):
         self.logger.info(
             f"Saved {self.saved} documents encrypted ({self.without_text} without a text layer, "
-            f"{self.rejected} rejected as web pages)."
+            f"{self.rejected} rejected as web pages, {self.already_stored} already stored)."
         )
         self._db_handler.close()
