@@ -3,7 +3,8 @@ services:
     image: postgres:16-alpine
     container_name: judicial_auction_db
     ports:
-      - "${POSTGRES_PORT:-5434}:5432"
+      # Reachable from this machine only, not from the local network
+      - "127.0.0.1:${POSTGRES_PORT:-5434}:5432"
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-scraper}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-scraper}
